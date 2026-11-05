@@ -12,6 +12,9 @@ function Fail($text) {
 
 # 1. 確認 Docker Desktop 已啟動
 Step "檢查 Docker Desktop…"
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+  Fail "找不到 docker 指令：Docker Desktop 尚未安裝成功。請先完成安裝並重新開機，再雙擊一次 START.bat。"
+}
 docker info *> $null
 if ($LASTEXITCODE -ne 0) {
   Fail "Docker Desktop 尚未啟動。請先開啟 Docker Desktop，等左下角顯示 Engine running 後，再雙擊一次 START.bat。"
