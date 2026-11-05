@@ -7,6 +7,8 @@ import { audit, type Db } from './db.js';
 import { type Check, converterCheck, overallLevel, postgresCheck, runCheck, wordpressCheck } from './health.js';
 import { LoginRateLimiter } from './rateLimit.js';
 import { dashboardPage, loginPage, productsPage } from './views.js';
+import type { AiClient } from './ai.js';
+import { registerStudioRoutes } from './studioRoutes.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -17,6 +19,8 @@ declare module 'fastify' {
 export interface AppDeps {
   config: Config;
   db: Db;
+  /** null = 尚未設定 API 金鑰，AI 功能停用 */
+  ai: AiClient | null;
   /** 測試時可替換成假的外部服務檢查 */
   checks?: Array<{ key: string; label: string; check: Check }>;
   logger?: boolean;
@@ -24,7 +28,7 @@ export interface AppDeps {
 
 const PUBLIC_PATHS = new Set(['/healthz', '/login']);
 
-export async function buildApp({ config, db, checks, logger = true }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, ai, checks, logger = true }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy: false, bodyLimit: 64 * 1024 });
   await app.register(cookie);
   await app.register(formbody);
@@ -117,14 +121,33 @@ export async function buildApp({ config, db, checks, logger = true }: AppDeps): 
   app.get('/api/health', async () => collectHealth());
 
   app.get('/', async (req, reply) => {
-    const [{ overall, checks: results }, counts] = await Promise.all([
+    const [{ overall, checks: results }, counts, aiMonth] = await Promise.all([
       collectHealth(),
       db.query<{ status: string; n: number }>('SELECT status, count(*)::int AS n FROM products GROUP BY status'),
+      // 「本月」以台灣時間計算
+      db.query<{ calls: number; failed: number; cost: string; unknown: number; mock: number }>(
+        `SELECT count(*)::int AS calls, count(*) FILTER (WHERE NOT ok)::int AS failed,
+                COALESCE(sum(cost_usd), 0)::text AS cost,
+                count(*) FILTER (WHERE ok AND cost_usd IS NULL)::int AS unknown,
+                count(*) FILTER (WHERE mock)::int AS mock
+         FROM ai_calls WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Taipei') AT TIME ZONE 'Asia/Taipei'`,
+      ),
     ]);
     const statusCounts = Object.fromEntries(counts.rows.map((r) => [r.status, r.n]));
-    return reply
-      .type('text/html; charset=utf-8')
-      .send(dashboardPage(req.adminUser ?? '', results, overall, statusCounts));
+    const m = aiMonth.rows[0];
+    return reply.type('text/html; charset=utf-8').send(
+      dashboardPage(req.adminUser ?? '', results, overall, statusCounts, {
+        calls: m?.calls ?? 0, failed: m?.failed ?? 0, costUsd: Number(m?.cost ?? 0), unknownCost: m?.unknown ?? 0, mockCalls: m?.mock ?? 0,
+      }),
+    );
+  });
+
+  registerStudioRoutes(app, {
+    db,
+    ai,
+    converterUrl: config.converterUrl,
+    filesDir: config.filesDir,
+    aiMode: { enabled: ai !== null, mock: ai?.mock ?? false, model: ai?.model ?? '' },
   });
 
   app.get('/products', async (req, reply) => {

@@ -12,7 +12,7 @@ export function escapeHtml(value: unknown): string {
 
 export const PRODUCT_STATUSES = [
   { key: 'idea', label: '構想' },
-  { key: 'planning', label: '企劃生成中' },
+  { key: 'planning', label: '企劃中' },
   { key: 'draft', label: '草稿' },
   { key: 'review', label: '待審核' },
   { key: 'approved', label: '審核通過' },
@@ -21,7 +21,7 @@ export const PRODUCT_STATUSES = [
   { key: 'archived', label: '已封存' },
 ] as const;
 
-const statusLabel = (key: string) => PRODUCT_STATUSES.find((s) => s.key === key)?.label ?? key;
+export const statusLabel = (key: string) => PRODUCT_STATUSES.find((s) => s.key === key)?.label ?? key;
 
 const LEVEL_TEXT: Record<HealthLevel, string> = { ok: '正常', warn: '需要處理', down: '異常' };
 
@@ -51,15 +51,36 @@ label{display:block;font-size:13.5px;color:var(--muted);margin:14px 0 4px}
 input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 button{margin-top:20px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 header form button{margin:0;width:auto;padding:4px 12px;background:transparent;color:var(--muted);border:1px solid var(--line)}
-.error{color:var(--down);font-size:13.5px;margin:12px 0 0}`;
+.error{color:var(--down);font-size:13.5px;margin:12px 0 0}
+textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;line-height:1.6}
+textarea{min-height:90px;resize:vertical}textarea.tall{min-height:420px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+.btn{display:inline-block;width:auto;margin:0;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}.btn.danger{background:transparent;color:var(--down);border-color:var(--down)}
+.btn.small{padding:4px 10px;font-size:13px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.actions form{margin:0}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.notice{padding:12px 16px;border-radius:10px;margin:0 0 20px;font-size:14px;border:1px solid var(--line);background:var(--card)}
+.notice.warn{border-color:var(--warn)}.notice.down{border-color:var(--down)}.notice.ok{border-color:var(--ok)}
+.notice.info{border-color:var(--accent)}.muted{color:var(--muted)}.small{font-size:13px}
+.formgrid{display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}dl{margin:8px 0 0;display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:14px}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap}
+.md{font-size:15px;line-height:1.8}.md h1{font-size:24px}.md h2{font-size:19px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:32px}
+.md h3{font-size:16px;color:var(--accent)}.md blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--bg)}
+.md table{margin:12px 0}.md code{background:var(--bg);padding:0 4px;border-radius:4px}
+.plan ul{margin:4px 0;padding-left:1.3em}.plan h3{font-size:15px;margin:18px 0 4px}
+.card.plan p,.plan p{color:var(--ink);font-size:14.5px;margin:0}main a:not(.btn){color:var(--accent)}
+@media (max-width:600px){dl{grid-template-columns:1fr}main{padding:20px 14px}}`;
 
-function page(title: string, body: string): string {
+export function page(title: string, body: string, opts: { refreshSeconds?: number } = {}): string {
+  const refresh = opts.refreshSeconds ? `<meta http-equiv="refresh" content="${opts.refreshSeconds}">` : '';
   return `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}｜AIDPF</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">${refresh}<title>${escapeHtml(title)}｜AIDPF</title>
 <style>${STYLES}</style></head><body>${body}</body></html>`;
 }
 
-function shell(active: 'dashboard' | 'products', username: string, content: string): string {
+export function shell(active: 'dashboard' | 'products', username: string, content: string): string {
   const link = (key: string, href: string, text: string) =>
     `<a href="${href}" class="${active === key ? 'active' : ''}">${text}</a>`;
   return `<header><span class="brand">AIDPF</span><nav>${link('dashboard', '/', '總覽')}${link('products', '/products', '商品')}</nav>
@@ -83,6 +104,7 @@ export function dashboardPage(
   checks: CheckResult[],
   overall: HealthLevel,
   statusCounts: Record<string, number>,
+  aiMonth: { calls: number; failed: number; costUsd: number; unknownCost: number; mockCalls: number },
 ): string {
   const cards = checks
     .map(
@@ -104,10 +126,19 @@ export function dashboardPage(
       `<h1>總覽</h1><p class="sub">系統狀態：<span class="${overall}">${LEVEL_TEXT[overall]}</span></p>
 <div class="grid">${cards}</div>
 <section><h2>商品進度（共 ${total} 件）</h2>
-<table><thead><tr><th>狀態</th><th class="num">件數</th></tr></thead><tbody>${rows}</tbody></table></section>`,
+<table><thead><tr><th>狀態</th><th class="num">件數</th></tr></thead><tbody>${rows}</tbody></table></section>
+<section><h2>本月 AI 使用</h2>
+<table><tbody>
+<tr><td>AI 呼叫次數</td><td class="num">${aiMonth.calls}（失敗 ${aiMonth.failed}${aiMonth.mockCalls ? `，模擬 ${aiMonth.mockCalls}` : ''}）</td></tr>
+<tr><td>估算成本</td><td class="num">${formatUsd(aiMonth.costUsd)}${aiMonth.unknownCost ? `（另有 ${aiMonth.unknownCost} 次無法估算）` : ''}</td></tr>
+</tbody></table>
+<p class="hint">成本依官方牌價與實際 token 用量估算，實際金額以 Anthropic Console 帳單為準。</p></section>`,
     ),
   );
 }
+
+export const formatUsd = (v: number | string | null | undefined): string =>
+  v === null || v === undefined ? '無法估算' : `US$${Number(v).toFixed(4)}`;
 
 export function productsPage(
   username: string,
@@ -115,12 +146,22 @@ export function productsPage(
 ): string {
   const content =
     products.length === 0
-      ? `<div class="empty">目前沒有商品。商品企劃與 AI 生成功能將在 Phase 2 開放。</div>`
+      ? `<div class="empty">目前沒有商品。按「新增商品企劃」開始第一件商品。</div>`
       : `<table><thead><tr><th>商品名稱</th><th>狀態</th><th>最後更新</th></tr></thead><tbody>${products
           .map(
-            (p) => `<tr><td>${escapeHtml(p.title)}</td><td>${escapeHtml(statusLabel(p.status))}</td>
-<td>${escapeHtml(p.updated_at.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }))}</td></tr>`,
+            (p) => `<tr><td><a href="/products/${escapeHtml(p.id)}">${escapeHtml(p.title)}</a></td><td>${escapeHtml(statusLabel(p.status))}</td>
+<td>${escapeHtml(formatTime(p.updated_at))}</td></tr>`,
           )
           .join('')}</tbody></table>`;
-  return page('商品', shell('products', username, `<h1>商品</h1><p class="sub">所有商品與目前狀態</p>${content}`));
+  return page(
+    '商品',
+    shell(
+      'products',
+      username,
+      `<div class="row"><div><h1>商品</h1><p class="sub">所有商品與目前狀態</p></div>
+<a class="btn" href="/products/new">新增商品企劃</a></div>${content}`,
+    ),
+  );
 }
+
+export const formatTime = (d: Date): string => d.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });

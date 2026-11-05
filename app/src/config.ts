@@ -10,6 +10,13 @@ export interface Config {
   converterUrl: string;
   /** 正式環境（HTTPS）才加上 Secure cookie 屬性 */
   secureCookies: boolean;
+  /** 空字串 = 尚未設定，AI 功能停用 */
+  anthropicApiKey: string;
+  aiModel: string;
+  /** 模擬模式：不呼叫 API、不花錢，產出內容會標註「模擬」 */
+  aiMock: boolean;
+  /** 產出檔案（PDF）的存放位置 */
+  filesDir: string;
 }
 
 const PLACEHOLDER = /^請改成/;
@@ -36,7 +43,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     wordpressUrl: env.WORDPRESS_INTERNAL_URL?.trim() || 'http://wordpress',
     converterUrl: env.CONVERTER_URL?.trim() || 'http://converter:3001',
     secureCookies: env.COOKIE_SECURE === 'true',
+    anthropicApiKey: env.ANTHROPIC_API_KEY?.trim() ?? '',
+    aiModel: env.AI_MODEL?.trim() || 'claude-sonnet-5-5',
+    aiMock: env.AI_MOCK?.trim() === 'true',
+    filesDir: env.FILES_DIR?.trim() || '/data/files',
   };
+
+  if (config.anthropicApiKey && !config.anthropicApiKey.startsWith('sk-ant-')) {
+    errors.push('ANTHROPIC_API_KEY 格式不正確（應以 sk-ant- 開頭）');
+  }
 
   if (config.adminPassword && config.adminPassword.length < 12) {
     errors.push('ADMIN_PASSWORD 至少需要 12 個字元');

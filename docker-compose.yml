@@ -14,9 +14,12 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-aidpf}:${POSTGRES_PASSWORD:?請在 .env 設定 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aidpf}
       WORDPRESS_INTERNAL_URL: http://wordpress
       CONVERTER_URL: http://converter:3001
+      FILES_DIR: /data/files
       PORT: "3000"
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - app-files:/data/files   # 產出的 PDF，只能登入後台下載
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,6 +112,7 @@ services:
         condition: service_healthy
 
 volumes:
+  app-files:
   postgres-data:
   mariadb-data:
   wordpress-data:

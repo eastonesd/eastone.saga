@@ -24,6 +24,10 @@ describe('整合測試（PostgreSQL）', { skip: url ? false : '未設定 TEST_D
     wordpressUrl: 'http://unused',
     converterUrl: 'http://unused',
     secureCookies: false,
+    anthropicApiKey: '',
+    aiModel: 'claude-sonnet-5-5',
+    aiMock: false,
+    filesDir: '/tmp/aidpf-test-files',
   };
 
   before(async () => {
@@ -32,6 +36,7 @@ describe('整合測試（PostgreSQL）', { skip: url ? false : '未設定 TEST_D
     app = await buildApp({
       config,
       db,
+      ai: null,
       logger: false,
       checks: [{ key: 'fake', label: '假服務', check: async () => ({ key: 'fake', label: '假服務', level: 'ok', detail: '正常' }) }],
     });
@@ -43,7 +48,7 @@ describe('整合測試（PostgreSQL）', { skip: url ? false : '未設定 TEST_D
   });
 
   it('遷移可重複執行', async () => {
-    assert.deepEqual(await migrate(db), ['001_init.sql']);
+    assert.deepEqual(await migrate(db), ['001_init.sql', '002_production.sql']);
     assert.deepEqual(await migrate(db), []);
   });
 

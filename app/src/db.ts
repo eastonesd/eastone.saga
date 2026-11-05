@@ -57,7 +57,7 @@ export async function migrate(db: Db, dir = MIGRATIONS_DIR): Promise<string[]> {
 }
 
 export async function audit(
-  db: Db,
+  db: Pick<Db, 'query'>,
   entry: { actor: string; action: string; target?: string; detail?: Record<string, unknown>; ip?: string },
 ): Promise<void> {
   await db.query('INSERT INTO audit_log (actor, action, target, detail, ip) VALUES ($1, $2, $3, $4, $5)', [

@@ -2,7 +2,7 @@
 
 繁體中文優先的 AI 數位商品生產與銷售系統。AI 負責加速內容生產，商品品質、定價與上架決定都由管理者人工審核。
 
-目前進度：**Phase 1 開發環境**。技術選型與架構見 [Phase 0 技術可行性評估報告](https://claude.ai/artifact/U2oZgbZQZsREJP7aeARMgq)。
+目前進度：**Phase 2 AI 商品生產**。技術選型與架構見 [Phase 0 技術可行性評估報告](https://claude.ai/artifact/U2oZgbZQZsREJP7aeARMgq)。
 
 ## 架構
 
@@ -70,6 +70,22 @@ curl http://localhost:3000/healthz
 
 若 WordPress 顯示「需要處理」，通常是還沒執行 `docker compose run --rm wp-setup`。
 
+## 製作商品（Phase 2）
+
+1. 到 [Claude Console](https://platform.claude.com) 建立 API 金鑰並儲值（按用量計費，與 Claude 訂閱方案分開）。
+2. 用記事本打開 `.env`，填入 `ANTHROPIC_API_KEY=sk-ant-…`，存檔後雙擊 `START.bat`。
+   - 想先免費試流程：改填 `AI_MOCK=true`，產出內容會標註「模擬內容」。
+3. 後台「商品」→「新增商品企劃」，依畫面完成四個步驟：
+
+| 步驟 | 您要做的事 | 系統做的事 |
+| --- | --- | --- |
+| 1. 企劃 | 填寫商品構想 → 產生 AI 企劃 → 修改或重新生成 → 核准 | 1 次 AI 呼叫產生企劃；每次修改另存新版本 |
+| 2. 內容 | 逐章檢查，不滿意的章節單獨重新生成或手動修改 → 送出審核 | 每章 1 次 AI 呼叫；每個版本都保留 |
+| 3. 審核 | 閱讀全文，確認【待查證】標記 → 核准或退回 | 核准後內容鎖定 |
+| 4. 檔案 | 下載 PDF | 產生 A4 繁體中文 PDF，只能登入後下載 |
+
+每次 AI 呼叫都記錄模型、提示詞版本、token 用量與估算成本（商品頁「AI 生成紀錄」與總覽「本月 AI 使用」）。估算依官方牌價計算，實際金額以 Console 帳單為準。
+
 ## 常用指令
 
 ```bash
@@ -100,8 +116,8 @@ TEST_DATABASE_URL=postgres://... npm test # 加上整合測試（會清空該資
 | 階段 | 內容 | 狀態 |
 | --- | --- | --- |
 | Phase 0 | 技術可行性評估 | 完成 |
-| Phase 1 | 開發環境、管理後台骨架、健康檢查 | 進行中 |
-| Phase 2 | AI 商品企劃與內容生成、PDF 輸出、人工審核 | 尚未開始 |
+| Phase 1 | 開發環境、管理後台骨架、健康檢查 | 完成 |
+| Phase 2 | AI 商品企劃與內容生成、PDF 輸出、人工審核 | 待驗收 |
 | Phase 3 | WooCommerce 上架、綠界測試付款、數位交付 | 尚未開始 |
 | Phase 4 | 行銷內容生成、營運儀表板 | 尚未開始 |
 | Phase 5 | 正式部署與第一筆真實交易 | 尚未開始 |

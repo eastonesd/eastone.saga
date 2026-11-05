@@ -1,0 +1,15 @@
+{
+  "name": "aidpf-converter",
+  "version": "0.2.0",
+  "private": true,
+  "description": "AIDPF 轉檔服務：Markdown → PDF",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "^15.0.3",
+    "puppeteer-core": "^25.16.0"
+  }
+}

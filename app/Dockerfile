@@ -13,6 +13,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY migrations ./migrations
+RUN mkdir -p /data/files && chown -R node:node /data
 USER node
 EXPOSE 3000
 CMD ["node", "dist/server.js"]

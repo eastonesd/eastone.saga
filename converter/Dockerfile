@@ -6,8 +6,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && fc-cache -f
 
-ENV CHROMIUM_PATH=/usr/bin/chromium PORT=3001
+ENV CHROMIUM_PATH=/usr/bin/chromium PORT=3001 NODE_ENV=production
 WORKDIR /srv
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY server.mjs ./
 USER node
 EXPOSE 3001
