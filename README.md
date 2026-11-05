@@ -16,7 +16,14 @@
 
 所有連接埠只綁定 `127.0.0.1`，區網其他電腦無法連入。
 
-## 第一次啟動
+## Windows 一鍵啟動（建議）
+
+1. 開啟 Docker Desktop，等左下角顯示 **Engine running**。
+2. 雙擊專案資料夾裡的 **`START.bat`**。
+
+第一次執行會在本機隨機產生所有密碼（存在 `.env`），接著建置並啟動服務、安裝 WordPress 與外掛，最後自動開啟管理後台並顯示登入帳密。之後再雙擊只會沿用既有設定重新啟動。要停止服務就雙擊 **`STOP.bat`**（資料會保留）。
+
+## 手動啟動（macOS／Linux 或進階使用）
 
 需要：[Docker Desktop](https://www.docker.com/products/docker-desktop/)（含 Docker Compose）。
 
