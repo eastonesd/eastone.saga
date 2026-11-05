@@ -1,0 +1,138 @@
+import cookie from '@fastify/cookie';
+import formbody from '@fastify/formbody';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { SESSION_COOKIE, SESSION_TTL_MS, createSessionToken, credentialsMatch, verifySessionToken } from './auth.js';
+import type { Config } from './config.js';
+import { audit, type Db } from './db.js';
+import { type Check, converterCheck, overallLevel, postgresCheck, runCheck, wordpressCheck } from './health.js';
+import { LoginRateLimiter } from './rateLimit.js';
+import { dashboardPage, loginPage, productsPage } from './views.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    adminUser?: string;
+  }
+}
+
+export interface AppDeps {
+  config: Config;
+  db: Db;
+  /** 測試時可替換成假的外部服務檢查 */
+  checks?: Array<{ key: string; label: string; check: Check }>;
+  logger?: boolean;
+}
+
+const PUBLIC_PATHS = new Set(['/healthz', '/login']);
+
+export async function buildApp({ config, db, checks, logger = true }: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({ logger, trustProxy: false, bodyLimit: 64 * 1024 });
+  await app.register(cookie);
+  await app.register(formbody);
+
+  const limiter = new LoginRateLimiter();
+  const healthChecks = checks ?? [
+    { key: 'postgres', label: 'PostgreSQL', check: postgresCheck(db) },
+    { key: 'wordpress', label: 'WordPress + WooCommerce', check: wordpressCheck(config.wordpressUrl) },
+    { key: 'converter', label: '轉檔服務', check: converterCheck(config.converterUrl) },
+  ];
+
+  // 基本安全標頭：禁止嵌入 iframe、禁止猜測檔案類型、只載入本站資源
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'same-origin');
+    reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+  });
+
+  // 除了健康檢查與登入頁，所有頁面都需要登入
+  app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
+    const pathname = req.url.split('?')[0] ?? '';
+    if (PUBLIC_PATHS.has(pathname)) return;
+    const user = verifySessionToken(req.cookies[SESSION_COOKIE], config.sessionSecret);
+    if (!user) {
+      if (pathname.startsWith('/api/')) return reply.code(401).send({ error: '需要登入' });
+      return reply.redirect('/login');
+    }
+    req.adminUser = user;
+  });
+
+  // 給 Docker 健康檢查用：只確認服務與資料庫活著，不洩漏細節
+  app.get('/healthz', async (_req, reply) => {
+    try {
+      await db.query('SELECT 1');
+      return { status: 'ok' };
+    } catch {
+      return reply.code(503).send({ status: 'down' });
+    }
+  });
+
+  app.get('/login', async (req, reply) => {
+    if (verifySessionToken(req.cookies[SESSION_COOKIE], config.sessionSecret)) return reply.redirect('/');
+    return reply.type('text/html; charset=utf-8').send(loginPage());
+  });
+
+  app.post<{ Body: { username?: string; password?: string } }>('/login', async (req, reply) => {
+    const html = (status: number, error: string) =>
+      reply.code(status).type('text/html; charset=utf-8').send(loginPage(error));
+
+    if (limiter.isBlocked(req.ip)) {
+      return html(429, '登入失敗次數過多，請 15 分鐘後再試');
+    }
+    const username = String(req.body?.username ?? '');
+    const password = String(req.body?.password ?? '');
+    const ok = credentialsMatch(
+      { username, password },
+      { username: config.adminUsername, password: config.adminPassword },
+    );
+
+    if (!ok) {
+      limiter.recordFailure(req.ip);
+      await audit(db, { actor: username || '(空白)', action: 'login_failed', ip: req.ip });
+      return html(401, '帳號或密碼錯誤');
+    }
+
+    limiter.reset(req.ip);
+    await audit(db, { actor: username, action: 'login', ip: req.ip });
+    reply.setCookie(SESSION_COOKIE, createSessionToken(username, config.sessionSecret), {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: config.secureCookies,
+      path: '/',
+      maxAge: SESSION_TTL_MS / 1000,
+    });
+    return reply.redirect('/');
+  });
+
+  app.post('/logout', async (req, reply) => {
+    await audit(db, { actor: req.adminUser ?? '?', action: 'logout', ip: req.ip });
+    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    return reply.redirect('/login');
+  });
+
+  const collectHealth = async () => {
+    const results = await Promise.all(healthChecks.map((c) => runCheck(c.key, c.label, c.check)));
+    return { overall: overallLevel(results), checks: results };
+  };
+
+  app.get('/api/health', async () => collectHealth());
+
+  app.get('/', async (req, reply) => {
+    const [{ overall, checks: results }, counts] = await Promise.all([
+      collectHealth(),
+      db.query<{ status: string; n: number }>('SELECT status, count(*)::int AS n FROM products GROUP BY status'),
+    ]);
+    const statusCounts = Object.fromEntries(counts.rows.map((r) => [r.status, r.n]));
+    return reply
+      .type('text/html; charset=utf-8')
+      .send(dashboardPage(req.adminUser ?? '', results, overall, statusCounts));
+  });
+
+  app.get('/products', async (req, reply) => {
+    const { rows } = await db.query<{ id: string; title: string; status: string; updated_at: Date }>(
+      'SELECT id, title, status, updated_at FROM products ORDER BY updated_at DESC LIMIT 200',
+    );
+    return reply.type('text/html; charset=utf-8').send(productsPage(req.adminUser ?? '', rows));
+  });
+
+  return app;
+}
