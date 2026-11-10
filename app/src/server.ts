@@ -4,6 +4,7 @@ import { type Config, loadConfig } from './config.js';
 import { createPool, migrate } from './db.js';
 import { requeueStale, startWorker } from './jobs.js';
 import { createJobHandlers } from './studio.js';
+import { startArthurInbox } from './arthurInbox.js';
 
 function createAi(config: Config): AiClient | null {
   if (config.aiMock) return new MockAiClient();
@@ -33,8 +34,16 @@ async function main() {
 
   await app.listen({ host: '0.0.0.0', port: config.port });
 
+  // LINE → A.R.T.H.U.R. → DPF：有設定才啟動
+  const inboxUrl = process.env.ARTHUR_INBOX_URL?.trim(), inboxToken = process.env.ARTHUR_INBOX_TOKEN?.trim();
+  const inbox = inboxUrl && inboxToken
+    ? startArthurInbox({ db, ai, converterUrl: config.converterUrl, filesDir: config.filesDir }, { url: inboxUrl, token: inboxToken, log: (m) => app.log.info(m) })
+    : null;
+  app.log.info(inbox ? 'A.R.T.H.U.R. 收件匣：已啟動（每分鐘檢查 LINE 送來的需求）' : 'A.R.T.H.U.R. 收件匣：未設定，略過');
+
   const shutdown = async (signal: string) => {
     app.log.info(`收到 ${signal}，正在關閉…`);
+    inbox?.stop();
     await app.close();
     await worker.stop();
     await db.end();

@@ -66,7 +66,7 @@ Get-Content -Encoding UTF8 .env | Where-Object { $_ -match '^([A-Z_]+)=(.*)$' } 
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Green
-Write-Host " ✔ AIDPF 已啟動" -ForegroundColor Green
+Write-Host " ✔ 東石數位 DPF 已啟動" -ForegroundColor Green
 Write-Host "==============================================" -ForegroundColor Green
 Write-Host ""
 Write-Host " 管理後台   http://localhost:3000"
@@ -79,5 +79,11 @@ Write-Host "   密碼：$($envMap['WP_ADMIN_PASSWORD'])"
 Write-Host ""
 Write-Host " 密碼也記在此資料夾的 .env 檔，請勿分享或上傳。"
 Write-Host ""
-Start-Process "http://localhost:3000"
+function Get-Edge {
+  $e = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe' -ErrorAction SilentlyContinue).'(default)'
+  if (-not $e) { $e = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" }
+  return $e
+}
+$edge = Get-Edge
+if (Test-Path $edge) { Start-Process $edge '--app=http://localhost:3000' } else { Start-Process "http://localhost:3000" }
 Read-Host "按 Enter 關閉視窗（服務會繼續在背景執行）"

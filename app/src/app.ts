@@ -9,6 +9,7 @@ import { LoginRateLimiter } from './rateLimit.js';
 import { dashboardPage, loginPage, productsPage } from './views.js';
 import type { AiClient } from './ai.js';
 import { registerStudioRoutes } from './studioRoutes.js';
+import { BRAND_PATHS, registerBrandRoutes } from './brand.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -26,7 +27,7 @@ export interface AppDeps {
   logger?: boolean;
 }
 
-const PUBLIC_PATHS = new Set(['/healthz', '/login']);
+const PUBLIC_PATHS = new Set(['/healthz', '/login', ...BRAND_PATHS]);
 
 export async function buildApp({ config, db, ai, checks, logger = true }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger, trustProxy: false, bodyLimit: 64 * 1024 });
@@ -59,6 +60,8 @@ export async function buildApp({ config, db, ai, checks, logger = true }: AppDep
     }
     req.adminUser = user;
   });
+
+  registerBrandRoutes(app);
 
   // 給 Docker 健康檢查用：只確認服務與資料庫活著，不洩漏細節
   app.get('/healthz', async (_req, reply) => {
