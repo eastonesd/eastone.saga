@@ -41,6 +41,18 @@ if (Test-Path .env) {
   Write-Host "  已建立 .env（請勿分享此檔案）"
 }
 
+# A.R.T.H.U.R. 收件匣金鑰：放在 .env.arthur（由 A.R.T.H.U.R. 寫入），合併進 .env
+if (Test-Path .env.arthur) {
+  $env0 = [System.Collections.Generic.List[string]](Get-Content -Encoding UTF8 .env)
+  foreach ($kv in (Get-Content -Encoding UTF8 .env.arthur | Where-Object { $_ -match '^(ARTHUR_[A-Z_]+)=(.+)$' })) {
+    $key = ($kv -split '=', 2)[0]
+    $i = $env0.FindIndex({ param($l) $l -match "^$key=" })
+    if ($i -ge 0) { $env0[$i] = $kv } else { $env0.Add($kv) }
+  }
+  [System.IO.File]::WriteAllLines((Join-Path $PWD '.env'), $env0, (New-Object System.Text.UTF8Encoding $false))
+  Write-Host "  已套用 A.R.T.H.U.R. 收件匣設定"
+}
+
 # 3. 建置並啟動所有服務
 Step "建置並啟動服務（第一次約 5–10 分鐘，請耐心等候）…"
 docker compose up -d --build
