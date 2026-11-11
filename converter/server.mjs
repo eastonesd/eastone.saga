@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import MarkdownIt from 'markdown-it';
+import cjkFriendly from 'markdown-it-cjk-friendly';
 import puppeteer from 'puppeteer-core';
 
 const run = promisify(execFile);
@@ -16,7 +17,9 @@ const BROWSER = process.env.CHROMIUM_PATH ?? 'chromium';
 const MAX_BODY = 5 * 1024 * 1024;
 
 // html:false：Markdown 裡的 HTML 一律當純文字，避免內容夾帶腳本
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
+// cjkFriendly：讓「**粗體。**」這種以中文標點結尾的粗體正常顯示（標準 Markdown 不支援）
+// breaks：單一換行就換行（中文段落換行若被合併，會多出不該有的空白）
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: true }).use(cjkFriendly);
 
 const escapeHtml = (s) =>
   String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -34,7 +37,7 @@ li { margin: 1mm 0; }
 blockquote { margin: 4mm 0; padding: 3mm 5mm; background: #f3f5f2; border-left: 3pt solid #2f5d50; break-inside: avoid; }
 blockquote p { margin: 1mm 0; }
 table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 10pt; break-inside: avoid; }
-th, td { border: .75pt solid #c9cec8; padding: 1.8mm 2.5mm; text-align: left; vertical-align: top; }
+th, td { border: .75pt solid #c9cec8; padding: 1.8mm 2.5mm; text-align: left; vertical-align: top; min-width: 4.5em; }
 th { background: #eef1ed; }
 code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 9.5pt; background: #f3f3f1; padding: 0 1mm; }
 pre { background: #f3f3f1; padding: 3mm; white-space: pre-wrap; break-inside: avoid; }

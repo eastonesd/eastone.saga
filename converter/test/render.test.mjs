@@ -16,6 +16,13 @@ describe('HTML 產生', () => {
     assert.ok(html.includes('<title>&lt;b&gt;標題&lt;/b&gt;</title>'));
   });
 
+  it('中文標點結尾的粗體正常顯示，單一換行保留', () => {
+    const html = renderHtml('t', '先放心：**漏跟進通常不是你不夠勤快。**這套工具\n\n> 客戶：陳美玲\n> 等級：B');
+    assert.ok(html.includes('<strong>漏跟進通常不是你不夠勤快。</strong>'));
+    assert.ok(!html.includes('**'));
+    assert.match(html, /陳美玲<br>/);
+  });
+
   it('禁止任何外部資源', () => {
     assert.match(renderHtml('t', 'x'), /default-src 'none'/);
   });

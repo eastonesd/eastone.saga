@@ -1,10 +1,11 @@
 import MarkdownIt from 'markdown-it';
+import cjkFriendly from 'markdown-it-cjk-friendly';
 import type { Plan } from './prompts.js';
 import type { ProductRow } from './studio.js';
 import { escapeHtml, formatTime, formatUsd, page, shell, statusLabel } from './views.js';
 
 // html:false：AI 或使用者輸入的 HTML 一律當純文字顯示
-const md = new MarkdownIt({ html: false, linkify: true });
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(cjkFriendly);
 export const renderMarkdown = (src: string) => md.render(src);
 
 export interface AiMode {

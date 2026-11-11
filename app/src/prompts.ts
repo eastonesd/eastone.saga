@@ -35,6 +35,12 @@ const SYSTEM = `你是協助台灣創作者製作數位商品（電子書、工�
 - 涉及保險、金融、醫療、法律時，只提供一般性資訊並提醒讀者諮詢專業人士。
 - 不要使用任何真實客戶的個人資料；範例一律使用明顯虛構的資料（例如「王小明」「範例公司」）。`;
 
+/** 加上今天日期（台灣時間），避免範例寫成過去的年份。 */
+export function systemPrompt(now = new Date()): string {
+  const d = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric' }).format(now);
+  return `${SYSTEM}\n- 今天是 ${d}（台灣時間）。範例中的日期請使用今年或近期日期。`;
+}
+
 const field = (label: string, value: string | number | null | undefined) =>
   value !== null && value !== undefined && String(value).trim() ? `${label}：${String(value).trim()}` : `${label}：（未提供）`;
 
@@ -56,7 +62,7 @@ const stringArray = { type: 'array', items: { type: 'string' } };
 
 export function planRequest(b: ProductBrief): StructuredRequest {
   return {
-    system: SYSTEM,
+    system: systemPrompt(),
     maxTokens: 6000,
     prompt: `請為以下數位商品撰寫商品企劃，並以指定的 JSON 格式回傳。
 
@@ -107,7 +113,7 @@ export function sectionRequest(
 ): StructuredRequest {
   const outline = plan.chapters.map((c, i) => `${i + 1}. ${c.heading}：${c.brief}`).join('\n');
   return {
-    system: SYSTEM,
+    system: systemPrompt(),
     maxTokens: 8000,
     prompt: `你正在撰寫數位商品的正式內容，一次只寫一章。
 
