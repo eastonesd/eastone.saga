@@ -13,15 +13,27 @@ if ( ! function_exists( 'WC' ) ) {
 }
 
 // ── 1. 受保護的數位商品資料夾 ─────────────────────────────
-WC_Install::create_files(); // 確保 uploads/woocommerce_uploads 與其「禁止直接存取」設定存在
-$upload    = wp_upload_dir();
-$files_dir = $upload['basedir'] . '/woocommerce_uploads/aidpf';
-wp_mkdir_p( $files_dir );
-// 整合服務（不同的系統帳號）需要寫入這個資料夾；外部仍只能透過 WooCommerce 下載連結取得檔案
-@chmod( $files_dir, 0777 );
-if ( ! file_exists( $files_dir . '/index.html' ) ) {
-	file_put_contents( $files_dir . '/index.html', '' );
+// 自行建立，不依賴 WooCommerce 的內部函式（WC_Install::create_files 在部分版本於命令列執行會拋出例外）
+$upload = wp_upload_dir();
+if ( ! empty( $upload['error'] ) ) {
+	WP_CLI::error( '無法取得上傳資料夾：' . $upload['error'] );
 }
+$protected = $upload['basedir'] . '/woocommerce_uploads';
+$files_dir = $protected . '/aidpf';
+if ( ! wp_mkdir_p( $files_dir ) ) {
+	WP_CLI::error( '無法建立數位商品資料夾：' . $files_dir );
+}
+// 禁止直接以網址存取，只能經 WooCommerce 付款後的下載連結取得（與 WooCommerce 自己的設定相同）
+foreach ( array( $protected, $files_dir ) as $dir ) {
+	if ( ! file_exists( $dir . '/.htaccess' ) ) {
+		file_put_contents( $dir . '/.htaccess', "deny from all\n" );
+	}
+	if ( ! file_exists( $dir . '/index.html' ) ) {
+		file_put_contents( $dir . '/index.html', '' );
+	}
+}
+// 整合服務（不同的系統帳號）需要寫入這個資料夾；外部仍無法直接讀取
+@chmod( $files_dir, 0777 );
 WP_CLI::log( '  數位商品資料夾已就緒' );
 
 // ── 2. 核准的下載目錄 ──────────────────────────────────────
