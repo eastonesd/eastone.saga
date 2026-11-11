@@ -104,7 +104,9 @@ services:
     volumes:
       - wordpress-data:/var/www/html
       - ./wordpress/setup.sh:/setup.sh:ro
-    entrypoint: ["sh", "/setup.sh"]
+    # 先去掉 Windows 換行（CRLF）再執行：用 GitHub Desktop 在 Windows clone 時，.sh 可能被轉成 CRLF，
+    # sh 會把 "set -eu\r" 當成非法選項而失敗
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /setup.sh > /tmp/setup.sh && exec sh /tmp/setup.sh"]
     depends_on:
       wordpress:
         condition: service_started
