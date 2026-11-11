@@ -9,6 +9,7 @@ import { LoginRateLimiter } from './rateLimit.js';
 import { dashboardPage, loginPage, productsPage } from './views.js';
 import type { AiClient } from './ai.js';
 import { registerStudioRoutes } from './studioRoutes.js';
+import { storeCheck } from './store.js';
 import { BRAND_PATHS, registerBrandRoutes } from './brand.js';
 
 declare module 'fastify' {
@@ -39,6 +40,7 @@ export async function buildApp({ config, db, ai, checks, logger = true }: AppDep
     { key: 'postgres', label: 'PostgreSQL', check: postgresCheck(db) },
     { key: 'wordpress', label: 'WordPress + WooCommerce', check: wordpressCheck(config.wordpressUrl) },
     { key: 'converter', label: '轉檔服務', check: converterCheck(config.converterUrl) },
+    { key: 'store', label: '商店 API', check: storeCheck({ db, wcKeyFile: config.wcKeyFile, wcFilesDir: config.wcFilesDir, wordpressUrl: config.wordpressUrl, filesDir: config.filesDir }) },
   ];
 
   // 基本安全標頭：禁止嵌入 iframe、禁止猜測檔案類型、只載入本站資源
@@ -150,6 +152,7 @@ export async function buildApp({ config, db, ai, checks, logger = true }: AppDep
     ai,
     converterUrl: config.converterUrl,
     filesDir: config.filesDir,
+    store: { db, wcKeyFile: config.wcKeyFile, wcFilesDir: config.wcFilesDir, wordpressUrl: config.wordpressUrl, filesDir: config.filesDir },
     aiMode: { enabled: ai !== null, mock: ai?.mock ?? false, model: ai?.model ?? '' },
   });
 

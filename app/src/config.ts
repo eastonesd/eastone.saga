@@ -17,6 +17,10 @@ export interface Config {
   aiMock: boolean;
   /** 產出檔案（PDF）的存放位置 */
   filesDir: string;
+  /** WooCommerce 整合服務金鑰檔（setup.sh 建立，在 WordPress 磁碟區內） */
+  wcKeyFile: string;
+  /** WooCommerce 受保護下載資料夾（整合服務容器內的路徑） */
+  wcFilesDir: string;
 }
 
 const PLACEHOLDER = /^請改成/;
@@ -47,6 +51,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     aiModel: env.AI_MODEL?.trim() || 'claude-sonnet-5-5',
     aiMock: env.AI_MOCK?.trim() === 'true',
     filesDir: env.FILES_DIR?.trim() || '/data/files',
+    wcKeyFile: env.WC_KEY_FILE?.trim() || '/wp/wp-content/aidpf-private/wc-api.php',
+    wcFilesDir: env.WC_FILES_DIR?.trim() || '/wp/wp-content/uploads/woocommerce_uploads/aidpf',
   };
 
   if (config.anthropicApiKey && !config.anthropicApiKey.startsWith('sk-ant-')) {

@@ -20,6 +20,7 @@ import {
   retryRender,
   submitForReview,
 } from './studio.js';
+import { type StoreDeps, publishToStore, storeState, syncStoreDraft, unpublishFromStore } from './store.js';
 import { type AiMode, newProductPage, previewPage, productDetailPage, sectionEditPage } from './studioViews.js';
 
 const FLASH_COOKIE = 'aidpf_flash';
@@ -51,7 +52,7 @@ const parsePrice = (raw: string | undefined): number | null => {
   return raw && String(raw).trim() && Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : null;
 };
 
-export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { aiMode: AiMode }) {
+export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { aiMode: AiMode; store: StoreDeps }) {
   const { db } = deps;
 
   /** 執行一個使用者操作：成功或失敗都回到商品頁並顯示訊息。 */
@@ -110,11 +111,19 @@ export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { 
       ),
       db.query(`SELECT id::text, filename, bytes, created_at FROM files WHERE product_id = $1 ORDER BY created_at DESC`, [id]),
     ]);
+    const [store, listing] = await Promise.all([
+      storeState(deps.store),
+      db.query<{ wc_product_id: number | null; wc_status: string | null; wc_permalink: string | null; price_twd: number | null; store_blurb: string | null; wc_synced_at: Date | null }>(
+        'SELECT wc_product_id, wc_status, wc_permalink, price_twd, store_blurb, wc_synced_at FROM products WHERE id = $1',
+        [id],
+      ),
+    ]);
     return html(
       reply,
       productDetailPage(user(req), {
         product, ai: deps.aiMode, plan, planCount: planCount.rows[0]?.n ?? 0, sections,
         jobs: jobs.rows, aiCalls: aiCalls.rows, files: files.rows, flash: takeFlash(req, reply),
+        store, listing: listing.rows[0] ?? null,
       }),
     );
   });
@@ -169,6 +178,23 @@ export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { 
 
   app.post<{ Params: Params }>('/products/:id/render', (req, reply) =>
     act(req, reply, '已開始產生 PDF。', () => retryRender(db, req.params.id, user(req))));
+
+  // ── 商店上架（Phase 3）──
+  app.post<{ Params: Params; Body: Body }>('/products/:id/store/sync', (req, reply) =>
+    act(req, reply, '商店草稿已建立／更新。請到 WordPress 檢查商品頁，確認無誤再按「正式上架」。', () =>
+      syncStoreDraft(deps.store, req.params.id, {
+        priceTwd: Number(String(req.body?.price_twd ?? '').trim()),
+        blurb: String(req.body?.blurb ?? '').slice(0, 1000),
+      }, user(req))));
+
+  app.post<{ Params: Params; Body: Body }>('/products/:id/store/publish', (req, reply) =>
+    act(req, reply, '商品已正式上架。', async () => {
+      if (req.body?.confirm !== 'yes') throw new StudioError('請先勾選「我已檢查過商品頁、價格與下載檔案」');
+      await publishToStore(deps.store, req.params.id, user(req));
+    }));
+
+  app.post<{ Params: Params }>('/products/:id/store/unpublish', (req, reply) =>
+    act(req, reply, '商品已下架（改回草稿）。已購買的顧客仍可下載。', () => unpublishFromStore(deps.store, req.params.id, user(req))));
 
   app.get<{ Params: Params }>('/products/:id/preview', async (req, reply) => {
     const product = await getProduct(db, req.params.id);

@@ -73,6 +73,8 @@ export interface DetailData {
   aiCalls: Array<{ created_at: Date; purpose: string; model: string; prompt_version: string; mock: boolean; input_tokens: number; output_tokens: number; cost_usd: string | null; ok: boolean; error: string | null }>;
   files: Array<{ id: string; filename: string; bytes: number; created_at: Date }>;
   flash?: { kind: 'ok' | 'down'; text: string };
+  store?: { connected: boolean; storeUrl: string | null };
+  listing?: { wc_product_id: number | null; wc_status: string | null; wc_permalink: string | null; price_twd: number | null; store_blurb: string | null; wc_synced_at: Date | null } | null;
 }
 
 const list = (items: string[]) => (items.length ? `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : '<p class="muted">（無）</p>');
@@ -178,7 +180,7 @@ ${running ? '' : postButton(`${base}/plan`, '重新生成企劃', 'btn ghost')}<
 <div class="actions"><button class="btn danger" type="submit">退回修改</button></div></form></section>`);
   }
 
-  if (p.status === 'approved' || p.status === 'ready') {
+  if (p.status === 'approved' || p.status === 'ready' || p.status === 'published') {
     // 已完成的商品，最重要的是檔案：放在最上面
     const job = latestOf('render');
     const running = job && (job.status === 'queued' || job.status === 'running');
@@ -189,8 +191,12 @@ ${running ? '' : postButton(`${base}/plan`, '重新生成企劃', 'btn ghost')}<
 ${running ? `<div class="notice info">PDF 產生中…（頁面每 5 秒自動更新）</div>` : ''}
 ${job?.status === 'failed' ? `<div class="notice down">PDF ${escapeHtml(jobStatusText(job))}</div>` : ''}
 ${fileRows ? `<table><thead><tr><th>檔案</th><th class="num">大小</th><th>產生時間</th></tr></thead><tbody>${fileRows}</tbody></table>` : ''}
-<div class="actions">${running ? '' : postButton(`${base}/render`, fileRows ? '重新產生 PDF' : '產生 PDF', 'btn ghost')}<a class="btn ghost" href="${base}/preview">預覽全文</a></div>
-<p class="hint">檔案只能在登入後下載，不會公開。上架到商店是 Phase 3 的功能。</p></section>`);
+<div class="actions">${running || p.status === 'published' ? '' : postButton(`${base}/render`, fileRows ? '重新產生 PDF' : '產生 PDF', 'btn ghost')}<a class="btn ghost" href="${base}/preview">預覽全文</a></div>
+<p class="hint">檔案只能在登入後下載，不會公開。${p.status === 'published' ? '已上架的商品要更新 PDF，請先下架。' : ''}</p></section>`);
+  }
+
+  if (p.status === 'ready' || p.status === 'published') {
+    parts.splice(1, 0, storeSection(p, d));
   }
 
   // ── 商品資訊與 AI 紀錄 ──
@@ -234,6 +240,53 @@ ${aiBanner(d.ai)}${flashHtml(d.flash)}${parts.join('\n')}
     ),
     { refreshSeconds: active.length > 0 ? 5 : undefined },
   );
+}
+
+// ── 商店上架 ────────────────────────────────────────────────
+
+function storeSection(p: ProductRow, d: DetailData): string {
+  const base = `/products/${p.id}`;
+  const store = d.store ?? { connected: false, storeUrl: null };
+  const l = d.listing;
+  if (!store.connected || !store.storeUrl) {
+    return `<section><h2>第 5 步：上架到商店</h2><div class="notice warn">尚未建立商店連線。請重新執行 START.bat，會自動完成 WooCommerce 的連線設定。</div></section>`;
+  }
+  const wcId = l?.wc_product_id ?? null;
+  const price = l?.price_twd ?? p.target_price_twd ?? d.plan?.content.price_range.min_twd ?? '';
+  const blurb = l?.store_blurb ?? d.plan?.content.positioning ?? '';
+  const published = p.status === 'published';
+  const adminUrl = wcId ? `${store.storeUrl}/wp-admin/post.php?post=${wcId}&action=edit` : '';
+  const viewUrl = wcId ? (published && l?.wc_permalink ? l.wc_permalink : `${store.storeUrl}/?post_type=product&p=${wcId}&preview=true`) : '';
+
+  const statusLine = wcId
+    ? `<p>商店狀態：<strong class="${published ? 'ok' : 'warn'}">${published ? '已上架' : '草稿（顧客看不到）'}</strong>
+　售價 NT$${(l?.price_twd ?? 0).toLocaleString()}
+${l?.wc_synced_at ? `<span class="small muted">　最後同步 ${escapeHtml(formatTime(l.wc_synced_at))}</span>` : ''}</p>
+<div class="actions"><a class="btn ghost" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener">${published ? '開啟商品頁' : '預覽商品頁'}</a>
+<a class="btn ghost" href="${escapeHtml(adminUrl)}" target="_blank" rel="noopener">在 WordPress 編輯</a></div>`
+    : '';
+
+  const syncForm = `<details${wcId ? '' : ' open'}><summary>${wcId ? '修改售價或簡介並更新商店' : '建立商店草稿'}</summary>
+<form method="post" action="${base}/store/sync">
+<div class="formgrid">
+<div><label for="price_twd">售價（新台幣，整數）</label><input id="price_twd" name="price_twd" type="number" min="1" max="1000000" step="1" required value="${escapeHtml(price)}"></div>
+</div>
+<label for="blurb">商品簡介（顯示在商品頁價格旁）</label><textarea id="blurb" name="blurb" rows="3" maxlength="1000" required>${escapeHtml(blurb)}</textarea>
+<p class="hint">商品說明與章節目錄取自已核准的企劃；PDF 會放進 WooCommerce 受保護的下載資料夾，顧客付款後才能下載。</p>
+<div class="actions"><button class="btn${wcId ? ' ghost' : ''}" type="submit">${wcId ? '更新商店商品' : '建立商店草稿'}</button></div></form></details>`;
+
+  const publishForm = wcId && !published
+    ? `<form method="post" action="${base}/store/publish" class="card" style="margin-top:12px">
+<label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin:0"><input type="checkbox" name="confirm" value="yes" style="width:auto;margin-top:5px" required>
+<span>我已在 WordPress 檢查過商品頁、售價與下載檔案</span></label>
+<div class="actions"><button class="btn" type="submit">正式上架</button></div></form>`
+    : '';
+  const unpublish = published
+    ? `<div class="actions">${postButton(`${base}/store/unpublish`, '下架（改回草稿）', 'btn danger')}</div>`
+    : '';
+
+  return `<section><h2>第 5 步：上架到商店</h2>${statusLine}${syncForm}${publishForm}${unpublish}
+<p class="hint">測試購買：用無痕視窗開啟商品頁下單，付款方式選「銀行轉帳」。到 WordPress「WooCommerce → 訂單」把訂單改成「完成」，顧客的「我的帳號 → 下載」才會出現檔案。</p></section>`;
 }
 
 // ── 章節編輯 ────────────────────────────────────────────────

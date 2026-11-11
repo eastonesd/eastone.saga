@@ -20,6 +20,8 @@ services:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - app-files:/data/files   # 產出的 PDF，只能登入後台下載
+      # 讀取商店 API 金鑰、把商品檔案放進 WooCommerce 受保護的下載資料夾
+      - wordpress-data:/wp
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,6 +106,7 @@ services:
     volumes:
       - wordpress-data:/var/www/html
       - ./wordpress/setup.sh:/setup.sh:ro
+      - ./wordpress/aidpf-setup.php:/aidpf-setup.php:ro
     # 先去掉 Windows 換行（CRLF）再執行：用 GitHub Desktop 在 Windows clone 時，.sh 可能被轉成 CRLF，
     # sh 會把 "set -eu\r" 當成非法選項而失敗
     entrypoint: ["sh", "-c", "tr -d '\\r' < /setup.sh > /tmp/setup.sh && exec sh /tmp/setup.sh"]

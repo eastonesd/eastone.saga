@@ -48,7 +48,7 @@ describe('整合測試（PostgreSQL）', { skip: url ? false : '未設定 TEST_D
   });
 
   it('遷移可重複執行', async () => {
-    assert.deepEqual(await migrate(db), ['001_init.sql', '002_production.sql']);
+    assert.deepEqual(await migrate(db), ['001_init.sql', '002_production.sql', '003_store.sql']);
     assert.deepEqual(await migrate(db), []);
   });
 

@@ -53,6 +53,9 @@ wp option update woocommerce_currency TWD
 wp option update woocommerce_default_country TW
 wp option update woocommerce_price_num_decimals 0
 
+echo "▶ 設定數位商品下載與整合服務連線…"
+wp eval-file /aidpf-setup.php
+
 echo ""
 echo "✔ 完成。已安裝版本："
 wp core version --extra
