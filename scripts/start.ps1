@@ -25,6 +25,15 @@ Write-Host "  Docker 正常"
 if (Test-Path .env) {
   Step "已有 .env 設定檔，沿用現有設定"
 } else {
+  # 防呆：Docker 裡已經有舊資料庫時，新產生的隨機密碼會對不上，WordPress 與後台都會連不上資料庫。
+  # 這通常是換了資料夾（例如重新 clone）卻沒帶上原本的 .env。
+  $oldDb = docker volume ls -q --filter "name=^aidpf_(postgres|mariadb)-data$" 2>$null
+  if ($oldDb) {
+    Fail ("這個資料夾沒有 .env，但 Docker 裡已經有先前建立的資料庫。`n" +
+          "  若產生新的密碼，會跟舊資料庫對不上而無法連線。`n`n" +
+          "  請把原本資料夾裡的 .env 複製到這個資料夾，再雙擊一次 START.bat。`n" +
+          "  （.env 是隱藏的設定檔；檔案總管要開啟「檢視 → 顯示 → 隱藏的項目」才看得到。）")
+  }
   Step "產生 .env 設定檔（隨機密碼）…"
   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
   function RandomHex([int]$bytes) {
