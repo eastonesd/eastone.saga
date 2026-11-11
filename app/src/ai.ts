@@ -41,6 +41,25 @@ export function estimateCostUsd(model: string, inputTokens: number, outputTokens
   return (inputTokens * inRate + outputTokens * outRate) / 1_000_000;
 }
 
+/**
+ * 轉成結構化輸出接受的 schema：每個物件加上 additionalProperties: false，
+ * 並移除不支援或不確定支援的限制（minItems、maxItems、minimum、maximum 等）。
+ */
+export function strictSchema(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(strictSchema);
+  if (!schema || typeof schema !== 'object') return schema;
+  const UNSUPPORTED = new Set(['minItems', 'maxItems', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'format']);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(schema as Record<string, unknown>)) {
+    if (UNSUPPORTED.has(k)) continue;
+    out[k] = k === 'properties' && v && typeof v === 'object'
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([pk, pv]) => [pk, strictSchema(pv)]))
+      : strictSchema(v);
+  }
+  if (out.type === 'object') out.additionalProperties = false;
+  return out;
+}
+
 /** 把 SDK 的錯誤轉成中文訊息，並判斷是否值得重試。 */
 export function classifyAiError(err: unknown): JobError {
   if (err instanceof JobError) return err;
@@ -70,11 +89,17 @@ export class AnthropicClient implements AiClient {
   constructor(
     apiKey: string,
     readonly model: string,
+    /** 測試用：替換 HTTP 呼叫 */
+    fetchImpl?: typeof fetch,
   ) {
     // SDK 內建的重試關掉，交給任務佇列統一處理重試與記錄
-    this.client = new Anthropic({ apiKey, maxRetries: 0, timeout: 10 * 60 * 1000 });
+    this.client = new Anthropic({ apiKey, maxRetries: 0, timeout: 10 * 60 * 1000, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
   }
 
+  /**
+   * 以「結構化 JSON 輸出」（output_config.format）要求模型依 schema 回覆。
+   * 新一代模型不支援 tool_choice 強制指定工具，這是官方建議的做法。
+   */
   async generate<T>(req: StructuredRequest): Promise<StructuredResult<T>> {
     let res: Anthropic.Message;
     try {
@@ -83,22 +108,27 @@ export class AnthropicClient implements AiClient {
         max_tokens: req.maxTokens,
         system: req.system,
         messages: [{ role: 'user', content: req.prompt }],
-        tools: [{ name: req.tool.name, description: req.tool.description, input_schema: req.tool.schema as Anthropic.Tool.InputSchema }],
-        tool_choice: { type: 'tool', name: req.tool.name },
-      });
+        output_config: { format: { type: 'json_schema', schema: strictSchema(req.tool.schema) } },
+      } as Anthropic.MessageCreateParamsNonStreaming);
     } catch (err) {
       throw classifyAiError(err);
     }
 
-    const block = res.content.find((b) => b.type === 'tool_use');
-    if (!block || block.type !== 'tool_use') {
-      throw new JobError('Claude 沒有回傳預期的結構化內容', true);
-    }
     if (res.stop_reason === 'max_tokens') {
       throw new JobError(`回覆超過 ${req.maxTokens} token 上限被截斷，請縮小章節範圍後重試`, false);
     }
+    if (res.stop_reason === 'refusal') {
+      throw new JobError('Claude 拒絕產生這段內容，請調整商品資訊後重試', false);
+    }
+    const text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    let data: T;
+    try {
+      data = JSON.parse(text) as T;
+    } catch {
+      throw new JobError('Claude 回傳的內容不是有效的 JSON，稍後會自動重試', true);
+    }
     return {
-      data: block.input as T,
+      data,
       model: res.model,
       mock: false,
       inputTokens: res.usage.input_tokens,

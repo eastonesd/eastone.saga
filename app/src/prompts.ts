@@ -58,7 +58,7 @@ export function planRequest(b: ProductBrief): StructuredRequest {
   return {
     system: SYSTEM,
     maxTokens: 6000,
-    prompt: `請為以下數位商品撰寫商品企劃，並用 submit_plan 工具回傳。
+    prompt: `請為以下數位商品撰寫商品企劃，並以指定的 JSON 格式回傳。
 
 ${briefText(b)}
 
@@ -126,7 +126,7 @@ ${outline}
 （第 ${chapter.position} 章，共 ${plan.chapters.length} 章）
 
 要求：
-- 用 Markdown 撰寫本章內文，用 submit_section 工具回傳。
+- 用 Markdown 撰寫本章內文，放在 JSON 的 markdown 欄位回傳。
 - 不要重複寫本章標題（系統會自動加上），從內文開始；章內小標題用 ###。
 - 可以使用條列、表格、可直接複製的範本（用 > 引用區塊呈現）。
 - 只寫本章範圍，不要預先寫其他章節的內容。
