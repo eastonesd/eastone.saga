@@ -128,6 +128,6 @@ TEST_DATABASE_URL=postgres://... npm test # 加上整合測試（會清空該資
 | Phase 0 | 技術可行性評估 | 完成 |
 | Phase 1 | 開發環境、管理後台骨架、健康檢查 | 完成 |
 | Phase 2 | AI 商品企劃與內容生成、PDF 輸出、人工審核 | 完成 |
-| Phase 3 | WooCommerce 上架、測試付款、數位交付 | 待驗收（綠界正式回呼需公開網址，於 Phase 5 驗證） |
+| Phase 3 | WooCommerce 上架、測試付款、數位交付 | 完成（綠界正式回呼需公開網址，於 Phase 5 驗證） |
 | Phase 4 | 行銷內容生成、營運儀表板 | 尚未開始 |
 | Phase 5 | 正式部署與第一筆真實交易 | 尚未開始 |
