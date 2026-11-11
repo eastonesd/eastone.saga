@@ -49,7 +49,8 @@ if (Test-Path .env.arthur) {
     $i = $env0.FindIndex({ param($l) $l -match "^$key=" })
     if ($i -ge 0) { $env0[$i] = $kv } else { $env0.Add($kv) }
   }
-  [System.IO.File]::WriteAllLines((Join-Path $PWD '.env'), $env0, (New-Object System.Text.UTF8Encoding $false))
+  # 用 LF 換行寫回（WriteAllLines 會用 Windows 的 CRLF，值的尾巴會多一個看不見的 \r）
+  [System.IO.File]::WriteAllText((Join-Path $PWD '.env'), (($env0 | ForEach-Object { $_.TrimEnd("`r") }) -join "`n") + "`n", (New-Object System.Text.UTF8Encoding $false))
   Write-Host "  已套用 A.R.T.H.U.R. 收件匣設定"
 }
 
