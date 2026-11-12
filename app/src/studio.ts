@@ -250,9 +250,12 @@ export function assembleMarkdown(title: string, sections: Array<{ heading: strin
   return [`# ${title}`, ...sections.map((s) => `## ${s.heading}\n\n${s.body_md ?? ''}`)].join('\n\n');
 }
 
+/** 生產流程的任務處理器；行銷文案的處理器在 marketing.ts。 */
+export type StudioJobHandlers = Omit<JobHandlers, 'marketing'>;
+
 // ── 背景任務處理 ────────────────────────────────────────────
 
-async function recordAiCall(
+export async function recordAiCall(
   db: Pick<Db, 'query'>,
   entry: { productId: string; purpose: string; model: string; promptVersion: string; mock: boolean; inputTokens: number; outputTokens: number; ok: boolean; error?: string; durationMs: number },
 ): Promise<string> {
@@ -266,7 +269,7 @@ async function recordAiCall(
 }
 
 /** 呼叫 AI 並記錄結果（成功或失敗都記）。 */
-async function callAi<T>(deps: StudioDeps, productId: string, purpose: string, promptVersion: string, req: Parameters<AiClient['generate']>[0]) {
+export async function callAi<T>(deps: StudioDeps, productId: string, purpose: string, promptVersion: string, req: Parameters<AiClient['generate']>[0]) {
   const ai = deps.ai;
   if (!ai) throw new JobError('尚未設定 Claude API 金鑰', false);
   const started = performance.now();
@@ -287,7 +290,7 @@ async function callAi<T>(deps: StudioDeps, productId: string, purpose: string, p
   }
 }
 
-export function createJobHandlers(deps: StudioDeps): JobHandlers {
+export function createJobHandlers(deps: StudioDeps): StudioJobHandlers {
   return {
     plan: async (job: Job) => {
       const product = await getProduct(deps.db, job.product_id);

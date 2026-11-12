@@ -5,6 +5,7 @@ import { createPool, migrate } from './db.js';
 import { requeueStale, startWorker } from './jobs.js';
 import { createJobHandlers } from './studio.js';
 import { startArthurInbox } from './arthurInbox.js';
+import { createMarketingHandler } from './marketing.js';
 
 function createAi(config: Config): AiClient | null {
   if (config.aiMock) return new MockAiClient();
@@ -26,9 +27,10 @@ async function main() {
 
   const requeued = await requeueStale(db);
   if (requeued > 0) app.log.info(`已重新排入 ${requeued} 個中斷的任務`);
+  const studioDeps = { db, ai, converterUrl: config.converterUrl, filesDir: config.filesDir };
   const worker = startWorker(
     db,
-    createJobHandlers({ db, ai, converterUrl: config.converterUrl, filesDir: config.filesDir }),
+    { ...createJobHandlers(studioDeps), marketing: createMarketingHandler(studioDeps) },
     { concurrency: 2, log: (msg) => app.log.info(msg) },
   );
 

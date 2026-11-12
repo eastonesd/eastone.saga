@@ -152,7 +152,10 @@ export class MockAiClient implements AiClient {
     this.calls++;
     const fail = this.failNext.shift();
     if (fail) throw fail;
-    const data = req.tool.name === 'submit_plan' ? mockPlan(req.prompt) : mockSection(req.prompt);
+    const data =
+      req.tool.name === 'submit_plan' ? mockPlan(req.prompt)
+      : req.tool.name === 'submit_marketing' ? mockMarketing(req.prompt)
+      : mockSection(req.prompt);
     return { data: data as T, model: 'mock', mock: true, inputTokens: 0, outputTokens: 0 };
   }
 }
@@ -181,5 +184,14 @@ function mockSection(prompt: string) {
   const heading = /本章標題：(.+)/.exec(prompt)?.[1]?.trim() ?? '章節';
   return {
     markdown: `${MOCK}\n\n這是「${heading}」的模擬內文，用來測試排版與流程。\n\n- 重點一\n- 重點二\n\n| 欄位 | 說明 |\n| --- | --- |\n| 客戶姓名 | 範例資料 |`,
+  };
+}
+
+function mockMarketing(prompt: string) {
+  const kind = /文案類型：(.+)/.exec(prompt)?.[1]?.trim() ?? '文案';
+  const link = /商品連結：(.+)/.exec(prompt)?.[1]?.trim() ?? '';
+  return {
+    text: `${MOCK}\n這是「${kind}」的模擬文案，用來測試流程。\n・重點一\n・重點二\n${link}`,
+    notes: [`${MOCK}發布前請確認的事項會出現在這裡`],
   };
 }

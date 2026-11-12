@@ -9,7 +9,11 @@ import { LoginRateLimiter } from './rateLimit.js';
 import { dashboardPage, loginPage, productsPage } from './views.js';
 import type { AiClient } from './ai.js';
 import { registerStudioRoutes } from './studioRoutes.js';
-import { storeCheck } from './store.js';
+import { type StoreDeps, storeCheck, storeState } from './store.js';
+import { getEstimateSettings, loadAiCosts, loadOrders, parsePeriod, periodRange, saveEstimateSettings } from './operations.js';
+import { operationsPage } from './operationsViews.js';
+import { StudioError } from './studio.js';
+import { html, setFlash, takeFlash } from './studioRoutes.js';
 import { BRAND_PATHS, registerBrandRoutes } from './brand.js';
 
 declare module 'fastify' {
@@ -23,6 +27,8 @@ export interface AppDeps {
   db: Db;
   /** null = 尚未設定 API 金鑰，AI 功能停用 */
   ai: AiClient | null;
+  /** 測試用：替換連到 WordPress 的 HTTP 呼叫 */
+  fetchImpl?: typeof fetch;
   /** 測試時可替換成假的外部服務檢查 */
   checks?: Array<{ key: string; label: string; check: Check }>;
   logger?: boolean;
@@ -30,7 +36,10 @@ export interface AppDeps {
 
 const PUBLIC_PATHS = new Set(['/healthz', '/login', ...BRAND_PATHS]);
 
-export async function buildApp({ config, db, ai, checks, logger = true }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, ai, checks, fetchImpl, logger = true }: AppDeps): Promise<FastifyInstance> {
+  const storeDeps: StoreDeps = {
+    db, wcKeyFile: config.wcKeyFile, wcFilesDir: config.wcFilesDir, wordpressUrl: config.wordpressUrl, filesDir: config.filesDir, fetchImpl,
+  };
   const app = Fastify({ logger, trustProxy: false, bodyLimit: 64 * 1024 });
   await app.register(cookie);
   await app.register(formbody);
@@ -40,7 +49,7 @@ export async function buildApp({ config, db, ai, checks, logger = true }: AppDep
     { key: 'postgres', label: 'PostgreSQL', check: postgresCheck(db) },
     { key: 'wordpress', label: 'WordPress + WooCommerce', check: wordpressCheck(config.wordpressUrl) },
     { key: 'converter', label: '轉檔服務', check: converterCheck(config.converterUrl) },
-    { key: 'store', label: '商店 API', check: storeCheck({ db, wcKeyFile: config.wcKeyFile, wcFilesDir: config.wcFilesDir, wordpressUrl: config.wordpressUrl, filesDir: config.filesDir }) },
+    { key: 'store', label: '商店 API', check: storeCheck(storeDeps) },
   ];
 
   // 基本安全標頭：禁止嵌入 iframe、禁止猜測檔案類型、只載入本站資源
@@ -152,8 +161,33 @@ export async function buildApp({ config, db, ai, checks, logger = true }: AppDep
     ai,
     converterUrl: config.converterUrl,
     filesDir: config.filesDir,
-    store: { db, wcKeyFile: config.wcKeyFile, wcFilesDir: config.wcFilesDir, wordpressUrl: config.wordpressUrl, filesDir: config.filesDir },
+    store: storeDeps,
     aiMode: { enabled: ai !== null, mock: ai?.mock ?? false, model: ai?.model ?? '' },
+  });
+
+  // ── 營運儀表板（Phase 4）──
+  app.get<{ Querystring: { period?: string } }>('/operations', async (req, reply) => {
+    const period = parsePeriod(req.query.period);
+    const range = periodRange(period);
+    const [orders, aiCosts, settings, store] = await Promise.all([
+      loadOrders(storeDeps, range), loadAiCosts(db, range), getEstimateSettings(db), storeState(storeDeps),
+    ]);
+    return html(reply, operationsPage(req.adminUser ?? '', {
+      period, orders, ai: aiCosts, settings, storeUrl: store.storeUrl, flash: takeFlash(req, reply),
+    }));
+  });
+
+  app.post<{ Body: Record<string, string | undefined> }>('/operations/settings', async (req, reply) => {
+    try {
+      await saveEstimateSettings(db, {
+        feePercent: String(req.body?.fee_percent ?? ''), feeFixedTwd: String(req.body?.fee_fixed ?? ''), usdTwd: String(req.body?.usd_twd ?? ''),
+      }, req.adminUser ?? '?');
+      setFlash(reply, 'ok', '估算參數已儲存。');
+    } catch (err) {
+      if (!(err instanceof StudioError)) throw err;
+      setFlash(reply, 'down', err.message);
+    }
+    return reply.redirect('/operations');
   });
 
   app.get('/products', async (req, reply) => {

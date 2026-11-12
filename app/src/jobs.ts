@@ -1,6 +1,6 @@
 import type { Db } from './db.js';
 
-export type JobKind = 'plan' | 'section' | 'render';
+export type JobKind = 'plan' | 'section' | 'render' | 'marketing';
 
 export interface Job {
   id: string;
@@ -86,13 +86,17 @@ export async function requeueStale(db: Db): Promise<number> {
 
 export type JobHandler = (job: Job) => Promise<void>;
 export type JobHandlers = Record<JobKind, JobHandler>;
+/** 處理器可以分模組提供；沒有對應處理器的任務會直接標記失敗（不重試）。 */
+export type PartialJobHandlers = Partial<JobHandlers>;
 
 /** 處理一筆任務；佇列中沒有可執行的任務時回傳 false。 */
-export async function processNext(db: Db, handlers: JobHandlers, log: (msg: string) => void = () => {}): Promise<boolean> {
+export async function processNext(db: Db, handlers: PartialJobHandlers, log: (msg: string) => void = () => {}): Promise<boolean> {
   const job = await claimNext(db);
   if (!job) return false;
   try {
-    await handlers[job.kind](job);
+    const handler = handlers[job.kind];
+    if (!handler) throw new JobError(`沒有處理「${job.kind}」任務的程式`, false);
+    await handler(job);
     await completeJob(db, job);
     log(`任務 ${job.id}（${job.kind}）完成`);
   } catch (err) {
@@ -108,7 +112,7 @@ export async function processNext(db: Db, handlers: JobHandlers, log: (msg: stri
  */
 export function startWorker(
   db: Db,
-  handlers: JobHandlers,
+  handlers: PartialJobHandlers,
   opts: { concurrency?: number; idleMs?: number; log?: (msg: string) => void } = {},
 ): { stop: () => Promise<void> } {
   const concurrency = opts.concurrency ?? 2;

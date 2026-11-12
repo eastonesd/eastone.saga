@@ -3,6 +3,8 @@ import cjkFriendly from 'markdown-it-cjk-friendly';
 import type { Plan } from './prompts.js';
 import type { ProductRow } from './studio.js';
 import { escapeHtml, formatTime, formatUsd, page, shell, statusLabel } from './views.js';
+import type { CopyRow } from './marketing.js';
+import { marketingSection } from './marketingViews.js';
 
 // html:false：AI 或使用者輸入的 HTML 一律當純文字顯示
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(cjkFriendly);
@@ -74,8 +76,11 @@ export interface DetailData {
   files: Array<{ id: string; filename: string; bytes: number; created_at: Date }>;
   flash?: { kind: 'ok' | 'down'; text: string };
   store?: { connected: boolean; storeUrl: string | null };
+  copies?: CopyRow[];
   listing?: { wc_product_id: number | null; wc_status: string | null; wc_permalink: string | null; price_twd: number | null; store_blurb: string | null; wc_synced_at: Date | null } | null;
 }
+
+const PURPOSE: Record<string, string> = { plan: '企劃', section: '章節', marketing: '行銷文案' };
 
 const list = (items: string[]) => (items.length ? `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : '<p class="muted">（無）</p>');
 
@@ -199,6 +204,12 @@ ${fileRows ? `<table><thead><tr><th>檔案</th><th class="num">大小</th><th>�
     parts.splice(1, 0, storeSection(p, d));
   }
 
+  // 已上架才能產生文案；下架後若已有文案，仍顯示供檢視與複製
+  const copies = d.copies ?? [];
+  if (p.status === 'published' || copies.some((c) => c.body)) {
+    parts.push(marketingSection(p, copies, d.jobs.filter((j) => j.kind === 'marketing'), d.ai.enabled));
+  }
+
   // ── 商品資訊與 AI 紀錄 ──
   const brief = `<details><summary>商品資訊</summary><dl>
 <dt>商品類型</dt><dd>${escapeHtml(p.product_type) || '—'}</dd>
@@ -217,7 +228,7 @@ ${fileRows ? `<table><thead><tr><th>檔案</th><th class="num">大小</th><th>�
   const unknown = d.aiCalls.filter((c) => c.ok && c.cost_usd === null).length;
   const callRows = d.aiCalls
     .map(
-      (c) => `<tr><td>${escapeHtml(formatTime(c.created_at))}</td><td>${c.purpose === 'plan' ? '企劃' : '章節'}</td>
+      (c) => `<tr><td>${escapeHtml(formatTime(c.created_at))}</td><td>${PURPOSE[c.purpose] ?? escapeHtml(c.purpose)}</td>
 <td>${escapeHtml(c.mock ? '模擬' : c.model)}<br><span class="small muted">${escapeHtml(c.prompt_version)}</span></td>
 <td class="num">${c.input_tokens.toLocaleString()} / ${c.output_tokens.toLocaleString()}</td>
 <td class="num">${c.ok ? formatUsd(c.cost_usd) : '—'}</td><td>${c.ok ? '<span class="ok">成功</span>' : `<span class="down">${escapeHtml(c.error ?? '失敗')}</span>`}</td></tr>`,

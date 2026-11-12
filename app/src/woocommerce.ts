@@ -85,6 +85,21 @@ export interface WcProductInput {
   meta_data?: Array<{ key: string; value: string }>;
 }
 
+/** 營運儀表板用到的訂單欄位（WooCommerce REST v3） */
+export interface WcOrder {
+  id: number;
+  number: string;
+  status: string;
+  currency: string;
+  /** 訂單總額，字串（例如 "590.00"） */
+  total: string;
+  date_created_gmt: string | null;
+  payment_method_title: string;
+  line_items: Array<{ product_id: number; name: string; quantity: number; total: string }>;
+  /** 退款紀錄，金額為負數字串（例如 "-590.00"） */
+  refunds: Array<{ id: number; total: string }>;
+}
+
 export class WooCommerceClient {
   constructor(
     private readonly creds: WcCredentials,
@@ -146,6 +161,26 @@ export class WooCommerceClient {
 
   updateProduct(id: number, input: Partial<WcProductInput> & { status?: 'draft' | 'publish' }): Promise<WcProduct> {
     return this.request<WcProduct>('PUT', `/products/${id}`, input);
+  }
+
+  /**
+   * 讀取訂單（所有狀態），自動分頁。after／before 為 UTC 時間（ISO 格式）。
+   * 超過 maxPages 頁會回傳 truncated: true，由畫面明確提示，不會默默少算。
+   */
+  async listOrders(range: { after?: string; before?: string } = {}, maxPages = 50): Promise<{ orders: WcOrder[]; truncated: boolean }> {
+    const perPage = 100;
+    const orders: WcOrder[] = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const query: Record<string, string> = { status: 'any', per_page: String(perPage), page: String(page), orderby: 'date', order: 'desc' };
+      if (range.after || range.before) query.dates_are_gmt = 'true';
+      if (range.after) query.after = range.after;
+      if (range.before) query.before = range.before;
+      const batch = await this.request<WcOrder[]>('GET', '/orders', undefined, query);
+      if (!Array.isArray(batch)) throw new WooCommerceError('WooCommerce：訂單資料格式不正確', 200);
+      orders.push(...batch);
+      if (batch.length < perPage) return { orders, truncated: false };
+    }
+    return { orders, truncated: true };
   }
 
   /** 連線檢查：讀一筆商品 */

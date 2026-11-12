@@ -71,6 +71,12 @@ dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap}
 .card.plan p,.plan p{color:var(--ink);font-size:14.5px;margin:0}main a:not(.btn){color:var(--accent)}
 .login-logo{display:block;width:112px;height:112px;margin:0 auto 14px;border-radius:50%;box-shadow:0 0 0 1px var(--line),0 0 40px rgba(245,180,58,.18)}
 form.login h1{text-align:center;color:var(--accent)}form.login .sub{text-align:center}
+.copytext{margin-top:10px;min-height:0;font-size:14px;line-height:1.7;resize:vertical;cursor:text}
+details.inner{background:var(--bg);margin:8px 0;padding:8px 12px}details.inner ul{margin:6px 0 0;padding-left:1.3em}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}.kpi .l{font-size:13px;color:var(--muted)}.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.tag{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid;white-space:nowrap}.tag.real{color:var(--ok);border-color:var(--ok)}.tag.est{color:var(--warn);border-color:var(--warn)}
+.inline{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.inline>div{flex:1;min-width:150px}.inline label{margin-top:0}
 @media (max-width:600px){dl{grid-template-columns:1fr}main{padding:20px 14px}}`;
 
 export function page(title: string, body: string, opts: { refreshSeconds?: number } = {}): string {
@@ -78,14 +84,14 @@ export function page(title: string, body: string, opts: { refreshSeconds?: numbe
   return `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">${refresh}<title>${escapeHtml(title)}｜東石數位 DPF</title>
 <meta name="theme-color" content="#060e20"><link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-64.png"><link rel="apple-touch-icon" href="/icons/icon-180.png"><script src="/pwa.js" defer></script>
+<link rel="icon" href="/icons/icon-64.png"><link rel="apple-touch-icon" href="/icons/icon-180.png"><script src="/pwa.js" defer></script><script src="/ui.js" defer></script>
 <style>${STYLES}</style></head><body>${body}</body></html>`;
 }
 
-export function shell(active: 'dashboard' | 'products', username: string, content: string): string {
+export function shell(active: 'dashboard' | 'products' | 'operations', username: string, content: string): string {
   const link = (key: string, href: string, text: string) =>
     `<a href="${href}" class="${active === key ? 'active' : ''}">${text}</a>`;
-  return `<header><a class="brand" href="/"><img src="/icons/icon-64.png" alt="">東石數位 DPF</a><nav>${link('dashboard', '/', '總覽')}${link('products', '/products', '商品')}</nav>
+  return `<header><a class="brand" href="/"><img src="/icons/icon-64.png" alt="">東石數位 DPF</a><nav>${link('dashboard', '/', '總覽')}${link('products', '/products', '商品')}${link('operations', '/operations', '營運')}</nav>
 <span class="sub" style="margin:0">${escapeHtml(username)}</span>
 <form method="post" action="/logout"><button type="submit">登出</button></form></header><main>${content}</main>`;
 }

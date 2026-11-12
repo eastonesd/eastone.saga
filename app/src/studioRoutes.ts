@@ -22,20 +22,23 @@ import {
 } from './studio.js';
 import { type StoreDeps, publishToStore, storeState, syncStoreDraft, unpublishFromStore } from './store.js';
 import { type AiMode, newProductPage, previewPage, productDetailPage, sectionEditPage } from './studioViews.js';
+import { approveCopy, copyRevisions, editCopy, listCopies, requestCopy, requestMissingCopies } from './marketing.js';
+import { copyKind } from './marketingPrompts.js';
+import { copyEditPage } from './marketingViews.js';
 
 const FLASH_COOKIE = 'aidpf_flash';
-type Params = { id: string; sid?: string; fid?: string };
+type Params = { id: string; sid?: string; fid?: string; kind?: string };
 type Body = Record<string, string | undefined>;
 
-const html = (reply: FastifyReply, body: string, status = 200) => reply.code(status).type('text/html; charset=utf-8').send(body);
+export const html = (reply: FastifyReply, body: string, status = 200) => reply.code(status).type('text/html; charset=utf-8').send(body);
 
-function setFlash(reply: FastifyReply, kind: 'ok' | 'down', text: string) {
+export function setFlash(reply: FastifyReply, kind: 'ok' | 'down', text: string) {
   reply.setCookie(FLASH_COOKIE, encodeURIComponent(JSON.stringify({ kind, text })), {
     path: '/', httpOnly: true, sameSite: 'strict', maxAge: 60,
   });
 }
 
-function takeFlash(req: FastifyRequest, reply: FastifyReply): { kind: 'ok' | 'down'; text: string } | undefined {
+export function takeFlash(req: FastifyRequest, reply: FastifyReply): { kind: 'ok' | 'down'; text: string } | undefined {
   const raw = req.cookies[FLASH_COOKIE];
   if (!raw) return undefined;
   reply.clearCookie(FLASH_COOKIE, { path: '/' });
@@ -56,15 +59,21 @@ export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { 
   const { db } = deps;
 
   /** 執行一個使用者操作：成功或失敗都回到商品頁並顯示訊息。 */
-  const act = async (req: FastifyRequest<{ Params: Params }>, reply: FastifyReply, okText: string, fn: () => Promise<unknown>) => {
+  const act = async (
+    req: FastifyRequest<{ Params: Params }>,
+    reply: FastifyReply,
+    okText: string | ((result: unknown) => string),
+    fn: () => Promise<unknown>,
+    anchor = '',
+  ) => {
     try {
-      await fn();
-      setFlash(reply, 'ok', okText);
+      const result = await fn();
+      setFlash(reply, 'ok', typeof okText === 'function' ? okText(result) : okText);
     } catch (err) {
       if (!(err instanceof StudioError)) throw err;
       setFlash(reply, 'down', err.message);
     }
-    return reply.redirect(`/products/${req.params.id}`);
+    return reply.redirect(`/products/${req.params.id}${anchor}`);
   };
 
   const user = (req: FastifyRequest) => req.adminUser ?? '?';
@@ -111,19 +120,20 @@ export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { 
       ),
       db.query(`SELECT id::text, filename, bytes, created_at FROM files WHERE product_id = $1 ORDER BY created_at DESC`, [id]),
     ]);
-    const [store, listing] = await Promise.all([
+    const [store, listing, copies] = await Promise.all([
       storeState(deps.store),
       db.query<{ wc_product_id: number | null; wc_status: string | null; wc_permalink: string | null; price_twd: number | null; store_blurb: string | null; wc_synced_at: Date | null }>(
         'SELECT wc_product_id, wc_status, wc_permalink, price_twd, store_blurb, wc_synced_at FROM products WHERE id = $1',
         [id],
       ),
+      listCopies(db, id),
     ]);
     return html(
       reply,
       productDetailPage(user(req), {
         product, ai: deps.aiMode, plan, planCount: planCount.rows[0]?.n ?? 0, sections,
         jobs: jobs.rows, aiCalls: aiCalls.rows, files: files.rows, flash: takeFlash(req, reply),
-        store, listing: listing.rows[0] ?? null,
+        store, listing: listing.rows[0] ?? null, copies,
       }),
     );
   });
@@ -195,6 +205,43 @@ export function registerStudioRoutes(app: FastifyInstance, deps: StudioDeps & { 
 
   app.post<{ Params: Params }>('/products/:id/store/unpublish', (req, reply) =>
     act(req, reply, '商品已下架（改回草稿）。已購買的顧客仍可下載。', () => unpublishFromStore(deps.store, req.params.id, user(req))));
+
+  // ── 行銷文案（Phase 4）──
+  const M = '#marketing';
+  app.post<{ Params: Params }>('/products/:id/marketing/generate-all', (req, reply) =>
+    act(req, reply, (n) => `已開始產生 ${n} 種文案，每種約 15–40 秒。`, () => requestMissingCopies(deps, req.params.id, user(req)), M));
+
+  app.post<{ Params: Params }>('/products/:id/marketing/:kind/generate', (req, reply) =>
+    act(req, reply, '已開始產生這一種文案。', () => requestCopy(deps, req.params.id, String(req.params.kind), user(req)), M));
+
+  app.post<{ Params: Params }>('/products/:id/marketing/:kind/approve', (req, reply) =>
+    act(req, reply, '已標為可用，現在可以複製了。', () => approveCopy(db, req.params.id, String(req.params.kind), user(req)), M));
+
+  const copyPage = async (req: FastifyRequest<{ Params: Params }>, reply: FastifyReply, draft?: string, error?: string) => {
+    const product = await getProduct(db, req.params.id);
+    const kind = copyKind(String(req.params.kind));
+    if (!product || !kind) return reply.code(404).send('找不到文案');
+    const copy = (await listCopies(db, product.id)).find((c) => c.kind === kind.kind)!;
+    if (!copy.body) {
+      setFlash(reply, 'down', '這種文案還沒有產生，請先產生再修改');
+      return reply.redirect(`/products/${product.id}${M}`);
+    }
+    return html(reply, copyEditPage(user(req), product, copy, await copyRevisions(db, product.id, kind.kind), draft, error), error ? 400 : 200);
+  };
+
+  app.get<{ Params: Params }>('/products/:id/marketing/:kind/edit', (req, reply) => copyPage(req, reply));
+
+  app.post<{ Params: Params; Body: Body }>('/products/:id/marketing/:kind/edit', async (req, reply) => {
+    const body = String(req.body?.body ?? '');
+    try {
+      await editCopy(db, req.params.id, String(req.params.kind), body, user(req));
+      setFlash(reply, 'ok', '文案已儲存為新版本，請再次審核後標為可用。');
+      return reply.redirect(`/products/${req.params.id}${M}`);
+    } catch (err) {
+      if (!(err instanceof StudioError)) throw err;
+      return copyPage(req, reply, body, err.message);
+    }
+  });
 
   app.get<{ Params: Params }>('/products/:id/preview', async (req, reply) => {
     const product = await getProduct(db, req.params.id);
