@@ -55,7 +55,7 @@ export function registerShopeeRoutes(app: FastifyInstance, converterUrl: string)
       ? `<div class="notice ok">已登入蝦皮：<b>${escapeHtml(st.username)}</b>。東石數位可以代讀商品頁了。</div>`
       : err ? `<div class="notice down">轉檔服務連不上：${escapeHtml(err)}</div>`
       : `<div class="notice warn">尚未登入蝦皮。按下「QR 碼登入」，再用手機的蝦皮 App 掃描畫面上的 QR 碼。</div>`;
-    const qr = waiting ? `<section><h2>用蝦皮 App 掃描</h2><p class="sub">蝦皮 App →「我的」右上角的掃描圖示。畫面每 5 秒自動更新；QR 碼過期就再按一次「QR 碼登入」。</p>
+    const qr = waiting ? `<section><h2>用蝦皮 App 掃描</h2><p class="sub">蝦皮 App 首頁最上方搜尋列旁的「掃描」圖示（找不到的話，搜尋列裡的相機圖示通常也能掃）。畫面每 5 秒自動更新；QR 碼過期就再按一次「QR 碼登入」。</p>
 <img src="/shopee/qr.png?t=${Date.now()}" alt="蝦皮登入畫面" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"></section>` : '';
     const body = `<h1>蝦皮連線</h1><p class="sub">帶貨片流程：東石數位用這個登入狀態讀蝦皮商品頁，再交給 A.R.T.H.U.R. 寫腳本、東石影音做影片。</p>${head}
 <div class="actions"><form method="post" action="/shopee/login"><button class="btn${st?.loggedIn ? ' ghost' : ''}" type="submit">QR 碼登入</button></form></div>${qr}

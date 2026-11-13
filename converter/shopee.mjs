@@ -37,6 +37,24 @@ async function newPage() {
   return page;
 }
 
+// 蝦皮第一次開啟會先跳「選擇語言」：自動點「繁體中文」（瀏覽器設定檔會記住，之後就不會再跳）
+async function pickLanguage(page) {
+  const clicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('button, div[role="button"], a')].find((el) => el.textContent?.trim() === '繁體中文');
+    if (!b) return false;
+    b.click();
+    return true;
+  }).catch(() => false);
+  if (clicked) await new Promise((r) => setTimeout(r, 2500));
+  return clicked;
+}
+
+async function open(page, url, wait = 'domcontentloaded') {
+  await page.goto(url, { waitUntil: wait, timeout: 45_000 }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 2500));
+  if (await pickLanguage(page)) await page.goto(url, { waitUntil: wait, timeout: 45_000 }).catch(() => {});
+}
+
 const blocked = (url) => /\/verify\/|\/buyer\/login/.test(url);
 
 /** 登入狀態：{ loggedIn, username } */
@@ -57,7 +75,7 @@ export const status = () => serial(async () => {
 export const startLogin = () => serial(async () => {
   if (loginPage) await loginPage.close().catch(() => {});
   loginPage = await newPage();
-  await loginPage.goto('https://shopee.tw/buyer/login/qr?next=https%3A%2F%2Fshopee.tw%2F', { waitUntil: 'networkidle2', timeout: 45_000 }).catch(() => {});
+  await open(loginPage, 'https://shopee.tw/buyer/login/qr?next=https%3A%2F%2Fshopee.tw%2F', 'networkidle2');
   await new Promise((r) => setTimeout(r, 2500));
   const png = Buffer.from(await loginPage.screenshot({ type: 'png' }));
   lastQr = { png, at: new Date().toISOString(), url: loginPage.url() };
@@ -85,8 +103,8 @@ export const readProduct = (url) => serial(async () => {
   if (!/^https:\/\/(s\.)?shopee\.tw\//.test(url)) throw Object.assign(new Error('只接受蝦皮網址（https://shopee.tw 或 https://s.shopee.tw）'), { status: 400 });
   const page = await newPage();
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await new Promise((r) => setTimeout(r, 4000));
+    await open(page, url);
+    await new Promise((r) => setTimeout(r, 2000));
     const finalUrl = page.url();
     if (blocked(finalUrl)) throw Object.assign(new Error(finalUrl.includes('/verify/') ? '被蝦皮的機器人驗證擋下' : '蝦皮要求登入（請到「蝦皮連線」掃 QR 碼）'), { status: 409 });
     const ids = parseIds(finalUrl);
