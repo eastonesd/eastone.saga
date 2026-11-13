@@ -15,6 +15,7 @@ import { operationsPage } from './operationsViews.js';
 import { StudioError } from './studio.js';
 import { html, setFlash, takeFlash } from './studioRoutes.js';
 import { BRAND_PATHS, registerBrandRoutes } from './brand.js';
+import { registerShopeeRoutes } from './shopee.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -164,6 +165,8 @@ export async function buildApp({ config, db, ai, checks, fetchImpl, logger = tru
     store: storeDeps,
     aiMode: { enabled: ai !== null, mock: ai?.mock ?? false, model: ai?.model ?? '' },
   });
+
+  registerShopeeRoutes(app, config.converterUrl);
 
   // ── 營運儀表板（Phase 4）──
   app.get<{ Querystring: { period?: string } }>('/operations', async (req, reply) => {

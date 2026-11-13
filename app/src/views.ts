@@ -88,10 +88,10 @@ export function page(title: string, body: string, opts: { refreshSeconds?: numbe
 <style>${STYLES}</style></head><body>${body}</body></html>`;
 }
 
-export function shell(active: 'dashboard' | 'products' | 'operations', username: string, content: string): string {
+export function shell(active: 'dashboard' | 'products' | 'operations' | 'shopee', username: string, content: string): string {
   const link = (key: string, href: string, text: string) =>
     `<a href="${href}" class="${active === key ? 'active' : ''}">${text}</a>`;
-  return `<header><a class="brand" href="/"><img src="/icons/icon-64.png" alt="">東石數位 DPF</a><nav>${link('dashboard', '/', '總覽')}${link('products', '/products', '商品')}${link('operations', '/operations', '營運')}</nav>
+  return `<header><a class="brand" href="/"><img src="/icons/icon-64.png" alt="">東石數位 DPF</a><nav>${link('dashboard', '/', '總覽')}${link('products', '/products', '商品')}${link('operations', '/operations', '營運')}${link('shopee', '/shopee', '蝦皮連線')}</nav>
 <span class="sub" style="margin:0">${escapeHtml(username)}</span>
 <form method="post" action="/logout"><button type="submit">登出</button></form></header><main>${content}</main>`;
 }
