@@ -1,6 +1,8 @@
 // 蝦皮代讀：用一個保留登入狀態的瀏覽器讀商品頁（蝦皮商品頁要登入才看得到）。
 // 登入一律由使用者自己用蝦皮 App 掃 QR 碼完成；這裡不經手帳號密碼。
 // 登入狀態存在 /data/shopee（Docker volume），重開機也會保留。
+import { rm } from 'node:fs/promises';
+import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const BROWSER = process.env.CHROMIUM_PATH ?? 'chromium';
@@ -18,11 +20,13 @@ const serial = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {})
 
 function getBrowser() {
   if (!browserP) {
-    browserP = puppeteer.launch({
+    // 容器重建後主機名稱會變，上一個容器留下的鎖檔會讓 Chromium 以為設定檔還在使用中：啟動前先清掉
+    browserP = Promise.all(['SingletonLock', 'SingletonSocket', 'SingletonCookie'].map((f) => rm(path.join(PROFILE, f), { force: true }).catch(() => {})))
+      .then(() => puppeteer.launch({
       executablePath: BROWSER, headless: true, userDataDir: PROFILE, timeout: 30_000,
       args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled',
         '--lang=zh-TW', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'],
-    }).then((b) => { b.on('disconnected', () => { browserP = null; loginPage = null; }); return b; })
+    })).then((b) => { b.on('disconnected', () => { browserP = null; loginPage = null; }); return b; })
       .catch((e) => { browserP = null; throw e; });
   }
   return browserP;
