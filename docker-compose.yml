@@ -51,9 +51,6 @@ services:
   converter:
     build: ./converter
     restart: unless-stopped
-    shm_size: "512mb"          # 蝦皮代讀的瀏覽器常駐，給多一點共享記憶體
-    volumes:
-      - shopee-profile:/data/shopee   # 蝦皮登入狀態（掃 QR 碼登入一次就會保留）
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -120,7 +117,6 @@ services:
         condition: service_healthy
 
 volumes:
-  shopee-profile:
   app-files:
   postgres-data:
   mariadb-data:

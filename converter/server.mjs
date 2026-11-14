@@ -10,7 +10,6 @@ import { promisify } from 'node:util';
 import MarkdownIt from 'markdown-it';
 import cjkFriendly from 'markdown-it-cjk-friendly';
 import puppeteer from 'puppeteer-core';
-import * as shopee from './shopee.mjs';
 
 const run = promisify(execFile);
 const PORT = Number(process.env.PORT ?? 3001);
@@ -132,26 +131,11 @@ export function createConverterServer() {
         res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': pdf.length });
         return res.end(pdf);
       }
-      // ── 蝦皮代讀（只在 Docker 內部網路，由後台呼叫）──
-      if (req.method === 'GET' && req.url === '/shopee/status') return json(res, 200, await shopee.status());
-      if (req.method === 'POST' && req.url === '/shopee/login') return json(res, 200, await shopee.startLogin());
-      if (req.method === 'POST' && req.url === '/shopee/login/refresh') return json(res, 200, { ok: Boolean(await shopee.refreshLogin()) });
-      if (req.method === 'GET' && req.url === '/shopee/qr.png') {
-        const png = shopee.qrImage();
-        if (!png) return json(res, 404, { error: '還沒有登入畫面' });
-        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
-        return res.end(png);
-      }
-      if (req.method === 'POST' && req.url === '/shopee/read') {
-        const body = await readJson(req);
-        return json(res, 200, await shopee.readProduct(String(body?.url ?? '').trim()));
-      }
       return json(res, 404, { error: 'not found' });
     } catch (err) {
       const status = err.status ?? (err instanceof SyntaxError ? 400 : 500);
-      const isShopee = req.url?.startsWith('/shopee');
-      console.error(isShopee ? '蝦皮代讀失敗：' : '轉檔失敗：', err.message);
-      return json(res, status, { error: status === 500 && !isShopee ? 'PDF 產生失敗' : err.message });
+      console.error('轉檔失敗：', err.message);
+      return json(res, status, { error: status === 500 ? 'PDF 產生失敗' : err.message });
     }
   });
 }

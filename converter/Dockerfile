@@ -10,9 +10,7 @@ ENV CHROMIUM_PATH=/usr/bin/chromium PORT=3001 NODE_ENV=production
 WORKDIR /srv
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.mjs shopee.mjs ./
-# 蝦皮代讀的登入狀態（docker-compose 掛成 volume）
-RUN mkdir -p /data/shopee && chown -R node:node /data/shopee
+COPY server.mjs ./
 USER node
 EXPOSE 3001
 CMD ["node", "server.mjs"]
