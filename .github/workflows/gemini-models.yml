@@ -57,13 +57,20 @@ jobs:
               probe = {}
               text = [m["name"].split("/")[-1] for m in groups.get("文字", [])]
               pick = [n for n in text if re.match(r"gemini-\d", n) and not re.search(r"\d{3,}|exp|preview-0", n)][:14]
-              for n in pick:
-                  st, j = call(f"{base}/models/{n}:generateContent",
-                               {"contents": [{"parts": [{"text": "hi"}]}], "generationConfig": {"maxOutputTokens": 1}})
+              imgs = [m["name"].split("/")[-1] for m in groups.get("生圖", [])] + ["gemini-nano-banana-2.1", "nano-banana-pro-preview"]
+              tts = [m["name"].split("/")[-1] for m in groups.get("語音／即時", []) if "tts" in m["name"]]
+              jobs = [(n, {"contents": [{"parts": [{"text": "hi"}]}], "generationConfig": {"maxOutputTokens": 1}}) for n in pick]
+              jobs += [(n, {"contents": [{"parts": [{"text": "a small red apple on a white table"}]}]}) for n in imgs]
+              jobs += [(n, {"contents": [{"parts": [{"text": "你好"}]}], "generationConfig": {"responseModalities": ["AUDIO"]}}) for n in tts]
+              for n, body in jobs:
+                  for k in range(3):  # 503 是暫時滿載，重試
+                      st, j = call(f"{base}/models/{n}:generateContent", body)
+                      if st != 503: break
+                      time.sleep(8)
                   err = j.get("error", {})
                   msg = err.get("message", "")
                   probe[n] = "✅ 可用" if st == 200 else ("⛔ 免費層不開放（額度 0）" if st == 429 and "limit: 0" in msg
-                              else f"⚠️ HTTP {st} {err.get('status','')}")
+                              else "⏳ 伺服器滿載（重試 3 次仍 503）" if st == 503 else f"⚠️ HTTP {st} {err.get('status','')}")
                   time.sleep(1.5)
               out.append(f"這把金鑰看得到 **{len(models)}** 個模型。")
               for g in ["文字", "生圖", "影片", "語音／即時", "向量", "其他"]:
