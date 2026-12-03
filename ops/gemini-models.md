@@ -1,6 +1,6 @@
 # Gemini API 模型盤點
 
-盤點時間（UTC）：2026-12-03 14:39
+盤點時間（UTC）：2026-12-03 14:41
 
 這把金鑰看得到 **67** 個模型。
 
@@ -18,23 +18,23 @@
 | `gemini-2.5-flash-lite` | Gemini 2.5 Flash-Lite | 1048576 | ⚠️ HTTP 404 NOT_FOUND |
 | `gemini-2.5-pro` | Gemini 2.5 Pro | 1048576 | ⚠️ HTTP 404 NOT_FOUND |
 | `gemini-3-flash-preview` | Gemini 3 Flash Preview | 1048576 | ✅ 可用 |
-| `gemini-3.1-flash-lite` | Gemini 3.1 Flash Lite | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
-| `gemini-3.1-flash-lite-preview` | Gemini 3.1 Flash Lite Preview | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
+| `gemini-3.1-flash-lite` | Gemini 3.1 Flash Lite | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
+| `gemini-3.1-flash-lite-preview` | Gemini 3.1 Flash Lite Preview | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
 | `gemini-3.1-pro-preview` | Gemini 3.1 Pro Preview | 1048576 | ⛔ 免費層不開放（額度 0） |
 | `gemini-3.1-pro-preview-customtools` | Gemini 3.1 Pro Preview Custom Tools | 1048576 | ⛔ 免費層不開放（額度 0） |
-| `gemini-3.5-flash` | Gemini 3.5 Flash | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
+| `gemini-3.5-flash` | Gemini 3.5 Flash | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
 | `gemini-3.5-flash-lite` | Gemini 3.5 Flash Lite | 1048576 | ✅ 可用 |
 | `gemini-3.5-transcribe` | Gemini 3.5 Transcribe | 98304 | ✅ 可用 |
-| `gemini-3.6-flash` | Gemini 3.6 Flash | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
-| `gemini-3.7-flash` | Gemini 3.7 Flash | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
-| `gemini-3.8-flash` | Gemini 3.8 Flash | 1048576 | ⚠️ HTTP 503 UNAVAILABLE |
+| `gemini-3.6-flash` | Gemini 3.6 Flash | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
+| `gemini-3.7-flash` | Gemini 3.7 Flash | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
+| `gemini-3.8-flash` | Gemini 3.8 Flash | 1048576 | ⏳ 伺服器滿載（重試 3 次仍 503） |
 | `gemini-4-argon` | Gemini 4 Argon | 1048576 |  |
 | `gemini-4-carbon` | Gemini 4 Carbon | 1048576 |  |
 | `gemini-4-hydrogen` | Gemini 4 Hydrogen | 1048576 |  |
 | `gemini-4-neon` | Gemini 4 Neon | 1048576 |  |
 | `gemini-flash-latest` | Gemini Flash Latest | 1048576 |  |
 | `gemini-flash-lite-latest` | Gemini Flash-Lite Latest | 1048576 |  |
-| `gemini-nano-banana-2.1` | Nano Banana 2.1 | 65536 |  |
+| `gemini-nano-banana-2.1` | Nano Banana 2.1 | 65536 | ⛔ 免費層不開放（額度 0） |
 | `gemini-omni-1.1-flash` | Gemini Omni 1.1 Flash | 131072 |  |
 | `gemini-omni-1.2-flash` | Gemini Omni 1.2 Flash | 131072 |  |
 | `gemini-omni-flash-preview` | Gemini Omni Flash Preview | 131072 |  |
@@ -45,18 +45,18 @@
 | `lyria-3-clip-preview` | Lyria 3 Clip Preview | 1048576 |  |
 | `lyria-3-pro-preview` | Lyria 3 Pro Preview | 1048576 |  |
 | `lyria-3.5` | Lyria 3.5 | 1048576 |  |
-| `nano-banana-pro-preview` | Nano Banana Pro | 131072 |  |
+| `nano-banana-pro-preview` | Nano Banana Pro | 131072 | ⛔ 免費層不開放（額度 0） |
 
 ## 生圖（6）
 
 | 模型 | 顯示名稱 | 輸入上限 | 試打 |
 |---|---|---|---|
-| `gemini-2.5-flash-image` | Nano Banana | 32768 |  |
-| `gemini-3-pro-image` | Nano Banana Pro | 131072 |  |
-| `gemini-3-pro-image-preview` | Nano Banana Pro | 131072 |  |
-| `gemini-3.1-flash-image` | Nano Banana 2 | 65536 |  |
-| `gemini-3.1-flash-image-preview` | Nano Banana 2 | 65536 |  |
-| `gemini-3.1-flash-lite-image` | Nano Banana 2 Lite | 65536 |  |
+| `gemini-2.5-flash-image` | Nano Banana | 32768 | ⛔ 免費層不開放（額度 0） |
+| `gemini-3-pro-image` | Nano Banana Pro | 131072 | ⛔ 免費層不開放（額度 0） |
+| `gemini-3-pro-image-preview` | Nano Banana Pro | 131072 | ⛔ 免費層不開放（額度 0） |
+| `gemini-3.1-flash-image` | Nano Banana 2 | 65536 | ⛔ 免費層不開放（額度 0） |
+| `gemini-3.1-flash-image-preview` | Nano Banana 2 | 65536 | ⛔ 免費層不開放（額度 0） |
+| `gemini-3.1-flash-lite-image` | Nano Banana 2 Lite | 65536 | ⛔ 免費層不開放（額度 0） |
 
 ## 語音／即時（16）
 
@@ -65,14 +65,14 @@
 | `gemini-2.5-flash-native-audio-latest` | Gemini 2.5 Flash Native Audio Latest | 131072 |  |
 | `gemini-2.5-flash-native-audio-preview-09-2025` | Gemini 2.5 Flash Native Audio Preview 09-2025 | 131072 |  |
 | `gemini-2.5-flash-native-audio-preview-12-2025` | Gemini 2.5 Flash Native Audio Preview 12-2025 | 131072 |  |
-| `gemini-2.5-flash-preview-tts` | Gemini 2.5 Flash Preview TTS | 8192 |  |
-| `gemini-2.5-pro-preview-tts` | Gemini 2.5 Pro Preview TTS | 8192 |  |
+| `gemini-2.5-flash-preview-tts` | Gemini 2.5 Flash Preview TTS | 8192 | ⚠️ HTTP 400 INVALID_ARGUMENT |
+| `gemini-2.5-pro-preview-tts` | Gemini 2.5 Pro Preview TTS | 8192 | ⛔ 免費層不開放（額度 0） |
 | `gemini-3.1-flash-live-preview` | Gemini 3.1 Flash Live Preview | 131072 |  |
-| `gemini-3.1-flash-tts-preview` | Gemini 3.1 Flash TTS Preview | 8192 |  |
+| `gemini-3.1-flash-tts-preview` | Gemini 3.1 Flash TTS Preview | 8192 | ⚠️ HTTP 400 INVALID_ARGUMENT |
 | `gemini-3.5-live-translate-preview` | Gemini 3.5 Live Translate Preview | 16384 |  |
 | `gemini-3.5-transcribe-live` | Gemini 3.5 Transcribe Live | 131072 |  |
-| `gemini-3.8-flash-lite-tts` | Gemini 3.8 Flash Lite TTS | 8192 |  |
-| `gemini-3.8-flash-tts` | Gemini 3.8 Flash TTS | 8192 |  |
+| `gemini-3.8-flash-lite-tts` | Gemini 3.8 Flash Lite TTS | 8192 | ✅ 可用 |
+| `gemini-3.8-flash-tts` | Gemini 3.8 Flash TTS | 8192 | ✅ 可用 |
 | `gemini-3.8-live` | Gemini 3.8 Live | 131072 |  |
 | `gemini-3.8-live-extended-thinking` | Gemini 3.8 Live Extended Thinking | 131072 |  |
 | `gemini-4-live` | Gemini 4 Live | 131072 |  |
