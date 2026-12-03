@@ -401,7 +401,7 @@ async function renderSeries(num) {
         <h2>劇集海報</h2>
         ${pst.main ? `
           <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
-            <a href="${pst.main}" target="_blank" rel="noopener"><img src="${pst.main}" alt="海報" style="width:150px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;border:1px solid var(--line)"></a>
+            <a href="${pst.main}" target="_blank" rel="noopener"><img src="${pst.main}" alt="海報" style="width:150px;aspect-ratio:9/16;object-fit:cover;border:1px solid var(--line)"></a>
             <div style="flex:1;min-width:160px">
               <p class="muted small" style="margin:0 0 10px">直式 1080×1920，TikTok／Reels／Shorts／紅果共用；另有 3:4 版給 Instagram 主頁格狀預覽。</p>
               <a class="btn ghost" href="${pst.main}" download style="width:100%;margin-bottom:8px">下載直式海報</a>
@@ -410,7 +410,7 @@ async function renderSeries(num) {
           </div>` : `<p class="muted small" style="margin:-4px 0 12px">第一批生產時會自動畫海報；舊劇可以直接按下方「重畫 4 張底圖」。</p>`}
         <details style="margin-top:12px" ${postering ? "open" : ""}>
           <summary class="muted small" style="cursor:pointer">換底圖</summary>
-          <img src="${raw}/candidates.jpg" alt="" onerror="this.remove()" style="width:100%;margin:12px 0;border-radius:8px">
+          <img src="${raw}/candidates.jpg" alt="" onerror="this.remove()" style="width:100%;margin:12px 0">
           <div class="chips" id="poster-pick">${[1, 2, 3, 4].map((n) => `<button type="button" class="chip" data-n="${n}" ${postering ? "disabled" : ""}>用第 ${n} 張</button>`).join("")}</div>
           <button class="btn ghost" id="poster-regen" type="button" style="width:100%;margin-top:12px" ${postering ? "disabled" : ""}>${postering ? "海報製作中…" : "重畫 4 張底圖"}</button>
         </details>
