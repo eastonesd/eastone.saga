@@ -1,0 +1,83 @@
+name: Gemini 模型盤點
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/gemini-models.yml"]
+permissions:
+  contents: write
+concurrency: gemini-models
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 列出模型並試打
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time, urllib.request, urllib.error
+          key = os.environ.get("GEMINI_API_KEY", "").strip()
+          out = ["# Gemini API 模型盤點", "", f"盤點時間（UTC）：{time.strftime('%Y-%m-%d %H:%M')}", ""]
+          if not key:
+              out.append("❌ GEMINI_API_KEY 未設定")
+          else:
+              H = {"x-goog-api-key": key, "Content-Type": "application/json"}
+              def call(url, body=None):
+                  req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, headers=H)
+                  try:
+                      with urllib.request.urlopen(req, timeout=60) as r:
+                          return r.status, json.loads(r.read() or b"{}")
+                  except urllib.error.HTTPError as e:
+                      try: j = json.loads(e.read())
+                      except Exception: j = {}
+                      return e.code, j
+              base = "https://generativelanguage.googleapis.com/v1beta"
+              models, tok = [], ""
+              while True:
+                  st, j = call(f"{base}/models?pageSize=1000" + (f"&pageToken={tok}" if tok else ""))
+                  if st != 200:
+                      out.append(f"❌ 模型清單查詢失敗：HTTP {st} {j.get('error',{}).get('status','')}")
+                      break
+                  models += j.get("models", [])
+                  tok = j.get("nextPageToken")
+                  if not tok: break
+              def cat(m):
+                  n = m["name"].split("/")[-1]; a = m.get("supportedGenerationMethods", [])
+                  if "veo" in n or "predictLongRunning" in a: return "影片"
+                  if "imagen" in n or "image" in n: return "生圖"
+                  if "tts" in n or "audio" in n or "live" in n or "bidiGenerateContent" in a and "generateContent" not in a: return "語音／即時"
+                  if "embed" in n or "embedContent" in a: return "向量"
+                  if "generateContent" in a: return "文字"
+                  return "其他"
+              groups = {}
+              for m in models: groups.setdefault(cat(m), []).append(m)
+              # 只對文字模型試打 1 個 token，判斷這把金鑰實際能不能用（429 額度 0 = 免費層不開放）
+              probe = {}
+              text = [m["name"].split("/")[-1] for m in groups.get("文字", [])]
+              pick = [n for n in text if re.match(r"gemini-\d", n) and not re.search(r"\d{3,}|exp|preview-0", n)][:14]
+              for n in pick:
+                  st, j = call(f"{base}/models/{n}:generateContent",
+                               {"contents": [{"parts": [{"text": "hi"}]}], "generationConfig": {"maxOutputTokens": 1}})
+                  err = j.get("error", {})
+                  msg = err.get("message", "")
+                  probe[n] = "✅ 可用" if st == 200 else ("⛔ 免費層不開放（額度 0）" if st == 429 and "limit: 0" in msg
+                              else f"⚠️ HTTP {st} {err.get('status','')}")
+                  time.sleep(1.5)
+              out.append(f"這把金鑰看得到 **{len(models)}** 個模型。")
+              for g in ["文字", "生圖", "影片", "語音／即時", "向量", "其他"]:
+                  if g not in groups: continue
+                  out += ["", f"## {g}（{len(groups[g])}）", "", "| 模型 | 顯示名稱 | 輸入上限 | 試打 |", "|---|---|---|---|"]
+                  for m in sorted(groups[g], key=lambda m: m["name"]):
+                      n = m["name"].split("/")[-1]
+                      out.append(f"| `{n}` | {m.get('displayName','')} | {m.get('inputTokenLimit','')} | {probe.get(n,'')} |")
+          os.makedirs("ops", exist_ok=True)
+          open("ops/gemini-models.md", "w").write("\n".join(out) + "\n")
+          print("\n".join(out))
+          PY
+      - name: 寫回 repo
+        run: |
+          git config user.name "saga-bot"; git config user.email "saga-bot@users.noreply.github.com"
+          git add ops/gemini-models.md
+          git diff --cached --quiet || (git commit -m "Gemini 模型盤點 [skip ci]" && git push)
