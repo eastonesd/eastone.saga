@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>YouTube 重新授權</title>
+<style>
+  :root { --bg:#001227; --card:#0b2140; --ink:#eef2f8; --dim:#9fb0c8; --gold:#e8c063; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+         font:16px/1.7 "Noto Sans TC", system-ui, sans-serif; display:grid; place-items:center; }
+  main { width:min(560px, calc(100% - 32px)); background:var(--card); border-radius:14px; padding:28px; }
+  h1 { margin:0 0 6px; font-size:22px; color:var(--gold); }
+  p, li { color:var(--dim); }
+  ol { padding-left:20px; }
+  a.btn { display:block; margin-top:18px; padding:13px; border-radius:8px; background:var(--gold);
+          color:#1a1300; font-weight:700; text-align:center; text-decoration:none; }
+  a.btn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .ok { color:#8fe3a8; } .err { color:#ff9b8f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>YouTube 重新授權</h1>
+  <div id="start">
+    <p>讓東石影音重新取得 SAGA 頻道的上架與數據權限。整個過程約 1 分鐘：</p>
+    <ol>
+      <li>按下面的按鈕，選 <b>SAGA 頻道</b>的 Google 帳號。</li>
+      <li>如果出現「Google 尚未驗證這個應用程式」，按「進階」→「前往（不安全）」。這是自家的應用程式，可以放心。</li>
+      <li>權限全部勾選，按「繼續／允許」。</li>
+      <li>回到這頁看到「完成」就好了，Discord 也會通知。</li>
+    </ol>
+    <a class="btn" href="https://kocyedkngpxckixtudku.supabase.co/functions/v1/yt-auth">重新授權</a>
+  </div>
+  <div id="ok" hidden>
+    <p class="ok">✅ 已收到 Google 的授權，正在存檔。</p>
+    <p>約 1 分鐘後 Discord 會通知結果。看到「重新授權完成」就代表恢復正常，這頁可以關掉了。</p>
+  </div>
+  <div id="cancel" hidden>
+    <p class="err">您取消了授權，沒有任何變更。</p>
+    <a class="btn" href="yt-auth.html">再試一次</a>
+  </div>
+  <div id="err" hidden>
+    <p class="err">授權沒有完成：<span id="why"></span></p>
+    <a class="btn" href="yt-auth.html">再試一次</a>
+  </div>
+</main>
+<script>
+  const q = new URLSearchParams(location.search), s = q.get("s");
+  if (s) {
+    document.getElementById("start").hidden = true;
+    const box = document.getElementById({ ok: "ok", cancel: "cancel" }[s] || "err");
+    box.hidden = false;
+    if (box.id === "err") document.getElementById("why").textContent = q.get("why") || "發生未知錯誤";
+  }
+</script>
+</body>
+</html>

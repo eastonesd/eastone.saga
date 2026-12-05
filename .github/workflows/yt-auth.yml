@@ -1,0 +1,66 @@
+name: YouTube 重新授權
+
+# 主人打開 docs/yt-auth.html 按「重新授權」→ Google 登入 → Supabase 的 yt-auth 函式把一次性代碼寫進 .yt/code.json
+# → 這裡換成長期權杖、確認是 SAGA 頻道、加密存成 .yt/refresh.json（見 saga/ytauth.py），不必再改 GitHub 金鑰。
+# 也會把應用程式的用戶端 ID（公開資訊）寫到 docs/yt-client.json，給授權頁組 Google 登入網址用。
+on:
+  push:
+    branches: [main]
+    paths: [".yt/code.json", ".github/workflows/yt-auth.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saga-yt-auth
+  cancel-in-progress: false
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 用戶端 ID 給授權頁
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+        run: |
+          python3 -c "import json,os; open('docs/yt-client.json','w').write(json.dumps({'client_id': os.environ['YT_CLIENT_ID']})+'\n')"
+      - name: 一次性代碼換長期權杖
+        id: x
+        if: hashFiles('.yt/code.json') != ''
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+        run: |
+          set +e
+          out=$(python3 -c "from saga.ytauth import exchange_code; print(exchange_code())" 2>&1); rc=$?
+          git rm -q --cached .yt/code.json 2>/dev/null; rm -f .yt/code.json      # 代碼用過就刪
+          if [ $rc -eq 0 ]; then
+            echo "msg=✅ YouTube 重新授權完成：頻道「$(echo "$out" | tail -1)」。營利進度與上架恢復正常。" >> "$GITHUB_OUTPUT"
+          else
+            echo "msg=❌ YouTube 重新授權失敗：$(echo "$out" | grep -E 'RuntimeError|Error' | tail -1 | sed 's/^.*Error: //' | cut -c1-300)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 存檔
+        run: |
+          git config user.name "saga-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/yt-client.json .yt 2>/dev/null; git add -A .yt 2>/dev/null
+          git diff --cached --quiet && { echo "沒有變更"; exit 0; }
+          git commit -q -m "YouTube 授權更新 [skip ci]"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
+          exit 1
+      - name: Discord 通知
+        if: steps.x.outputs.msg != ''
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          MSG: ${{ steps.x.outputs.msg }}
+        run: |
+          [ -n "$HOOK" ] && python3 -c "import json,os,urllib.request; urllib.request.urlopen(urllib.request.Request(os.environ['HOOK'], json.dumps({'content': os.environ['MSG']}).encode(), {'Content-Type': 'application/json', 'User-Agent': 'saga'}))" || true
+          echo "$MSG"
+          case "$MSG" in ✅*) exit 0;; *) exit 1;; esac

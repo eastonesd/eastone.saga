@@ -44,14 +44,13 @@ TIERS = {
 # ── 各平台抓數據 ──────────────────────────────────────────
 
 def youtube() -> dict:
-    if not all(os.environ.get(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")):
+    from .ytauth import access_token, configured
+    if not configured():
         return {"error": "缺少 YouTube 金鑰"}
-    t = requests.post("https://oauth2.googleapis.com/token", data={
-        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}, timeout=30)
-    if not t.ok:
-        return {"error": f"授權失敗：{t.text[:200]}"}
-    h = {"Authorization": f"Bearer {t.json()['access_token']}"}
+    try:
+        h = {"Authorization": f"Bearer {access_token()}"}
+    except RuntimeError as e:
+        return {"error": str(e)[:300]}
     api = "https://www.googleapis.com/youtube/v3"
     ch = requests.get(f"{api}/channels", headers=h, params={"part": "snippet,statistics,contentDetails", "mine": "true"},
                       timeout=30).json().get("items", [])

@@ -102,14 +102,8 @@ class YouTube:
     UPLOAD = "https://www.googleapis.com/upload/youtube/v3"
 
     def __init__(self):
-        r = requests.post("https://oauth2.googleapis.com/token", data={
-            "client_id": os.environ["YT_CLIENT_ID"],
-            "client_secret": os.environ["YT_CLIENT_SECRET"],
-            "refresh_token": os.environ["YT_REFRESH_TOKEN"],
-            "grant_type": "refresh_token"}, timeout=30)
-        if not r.ok:
-            raise RuntimeError(f"YouTube 授權失敗（refresh token 失效？）：{r.text[:300]}")
-        self.h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        from .ytauth import access_token
+        self.h = {"Authorization": f"Bearer {access_token()}"}
 
     def _my_playlists(self) -> list[dict]:
         out, token = [], None
