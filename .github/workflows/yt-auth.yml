@@ -50,7 +50,8 @@ jobs:
         run: |
           git config user.name "saga-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/yt-client.json .yt 2>/dev/null; git add -A .yt 2>/dev/null
+          git add docs/yt-client.json
+          if [ -d .yt ]; then git add -A .yt; fi
           git diff --cached --quiet && { echo "沒有變更"; exit 0; }
           git commit -q -m "YouTube 授權更新 [skip ci]"
           for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
