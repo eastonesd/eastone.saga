@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T19:13+08:00",
+  "updated": "2026-12-05T11:47+08:00",
   "raw": {
     "youtube": {
       "error": "授權失敗：{\n  \"error\": \"invalid_grant\",\n  \"error_description\": \"Bad Request\"\n}"
