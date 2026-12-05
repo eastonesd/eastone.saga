@@ -1,0 +1,38 @@
+name: YouTube 授權檢查（臨時）
+on:
+  push:
+    paths: [".github/workflows/yt-probe.yml"]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢查哪些回呼網址被 Google 接受（不印出任何金鑰）
+        env:
+          CID: ${{ secrets.YT_CLIENT_ID }}
+        run: |
+          python3 - <<'P'
+          import os, urllib.parse, urllib.request
+          cid = os.environ["CID"]
+          print("client 類型推測：", "Desktop/Web 皆可能", "；ID 結尾", cid[-30:].split("-")[0][-4:] if cid else "無")
+          cands = [
+            "http://127.0.0.1:8765",
+            "http://localhost",
+            "urn:ietf:wg:oauth:2.0:oob",
+            "https://developers.google.com/oauthplayground",
+            "https://eastonesd.github.io/eastone.saga/yt-callback.html",
+            "https://eastonesd.github.io/eastone.saga/",
+            "https://kocyedkngpxckixtudku.supabase.co/functions/v1/yt-auth",
+          ]
+          for r in cands:
+            q = urllib.parse.urlencode({"client_id": cid, "redirect_uri": r, "response_type": "code",
+                 "scope": "https://www.googleapis.com/auth/youtube", "access_type": "offline", "prompt": "consent"})
+            req = urllib.request.Request("https://accounts.google.com/o/oauth2/v2/auth?" + q, headers={"User-Agent": "Mozilla/5.0"})
+            try:
+              body = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "ignore")
+              final = "ok"
+            except Exception as e:
+              body = getattr(e, "read", lambda: b"")().decode("utf-8", "ignore"); final = f"http {getattr(e,'code','?')}"
+            bad = [k for k in ("redirect_uri_mismatch", "invalid_request", "invalid_client", "deleted_client", "disabled_client", "unauthorized_client") if k in body]
+            print(f"{r} -> {final} {bad or '看起來可用'}")
+          P
