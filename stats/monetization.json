@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-05T15:23+08:00",
+  "updated": "2026-12-06T11:27+08:00",
   "raw": {
     "youtube": {
       "channel": "SAGA | 故事放映室🎥",
       "subscribers": 0,
       "videos": 70,
-      "views_total": 2465,
+      "views_total": 2506,
       "uploads_90d": 70,
-      "watch_hours_365d": 2.9,
+      "watch_hours_365d": 3.0,
       "shorts_views_90d": 0
     },
     "instagram": {
@@ -39,7 +39,7 @@
               "current": 0,
               "target": 500,
               "pct": 0.0,
-              "per_day": null,
+              "per_day": 0.0,
               "eta": null,
               "either": false,
               "closest": false
@@ -50,7 +50,7 @@
               "current": 70,
               "target": 3,
               "pct": 100.0,
-              "per_day": null,
+              "per_day": 0.0,
               "eta": null,
               "either": false,
               "closest": false
@@ -58,11 +58,11 @@
             {
               "key": "watch_hours_365d",
               "label": "365 天長片觀看時數",
-              "current": 2.9,
+              "current": 3.0,
               "target": 3000,
               "pct": 0.1,
-              "per_day": null,
-              "eta": null,
+              "per_day": 0.1,
+              "eta": "2108-12-26",
               "either": true,
               "closest": true
             },
@@ -72,7 +72,7 @@
               "current": 0,
               "target": 3000000,
               "pct": 0.0,
-              "per_day": null,
+              "per_day": 0.0,
               "eta": null,
               "either": true,
               "closest": false
@@ -91,7 +91,7 @@
               "current": 0,
               "target": 1000,
               "pct": 0.0,
-              "per_day": null,
+              "per_day": 0.0,
               "eta": null,
               "either": false,
               "closest": false
@@ -99,11 +99,11 @@
             {
               "key": "watch_hours_365d",
               "label": "365 天長片觀看時數",
-              "current": 2.9,
+              "current": 3.0,
               "target": 4000,
               "pct": 0.1,
-              "per_day": null,
-              "eta": null,
+              "per_day": 0.1,
+              "eta": "2136-05-13",
               "either": true,
               "closest": true
             },
@@ -113,7 +113,7 @@
               "current": 0,
               "target": 10000000,
               "pct": 0.0,
-              "per_day": null,
+              "per_day": 0.0,
               "eta": null,
               "either": true,
               "closest": false
