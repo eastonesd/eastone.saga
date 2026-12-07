@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-06T11:27+08:00",
+  "updated": "2026-12-07T11:46+08:00",
   "raw": {
     "youtube": {
       "channel": "SAGA | 故事放映室🎥",
       "subscribers": 0,
       "videos": 70,
-      "views_total": 2506,
+      "views_total": 2520,
       "uploads_90d": 70,
       "watch_hours_365d": 3.0,
       "shorts_views_90d": 0
@@ -62,7 +62,7 @@
               "target": 3000,
               "pct": 0.1,
               "per_day": 0.1,
-              "eta": "2108-12-26",
+              "eta": "2191-01-16",
               "either": true,
               "closest": true
             },
@@ -103,7 +103,7 @@
               "target": 4000,
               "pct": 0.1,
               "per_day": 0.1,
-              "eta": "2136-05-13",
+              "eta": "2245-10-20",
               "either": true,
               "closest": true
             },
