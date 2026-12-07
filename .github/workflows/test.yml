@@ -24,6 +24,14 @@ jobs:
           python -m saga.cli plan --slug ci --idea "測試" --episodes 3 --mock
           python -m saga.cli produce --slug ci --eps 1-2 --mock
           ls -la build/ci
+      - name: 帶貨片爆文版（假素材）
+        run: |
+          mkdir -p /tmp/t promo/ci-hook
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=s=1280x720:r=30:d=4" -f lavfi -i "sine=d=4" -c:v libx264 -c:a aac /tmp/t/land.mp4
+          ffmpeg -loglevel error -f lavfi -i "color=c=orange:s=800x800" -frames:v 1 /tmp/t/sq.jpg
+          echo '{"style":"hook","hook":"男友已經玩了三個小時還不睡？","shots":[{"video":"/tmp/t/land.mp4","dur":3,"cap":"客廳變跑酷場"},{"img":"/tmp/t/sq.jpg","dur":1.5}]}' > promo/ci-hook/spec.json
+          python -m saga.promo ci-hook
+          ffprobe -v error -show_entries stream=width,height -of csv=p=0 promo/ci-hook/out/ci-hook.mp4 | grep -q 1080,1920
       - uses: actions/upload-artifact@v4
         with:
           name: mock-episode

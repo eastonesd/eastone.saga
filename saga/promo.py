@@ -149,6 +149,9 @@ def _speak(text: str, out: Path, voice: str, rate: str) -> None:
 def build(slug: str) -> Path:
     base = ROOT / "promo" / slug
     spec = json.loads((base / "spec.json").read_text(encoding="utf-8"))
+    if spec.get("style") == "hook":                 # 爆文版：實拍影片快剪＋頂部情境大字（見 saga/promo_hook.py）
+        from saga import promo_hook
+        return promo_hook.build(slug, spec)
     out = base / "out"
     out.mkdir(parents=True, exist_ok=True)
     voice, rate = spec.get("voice", "zh-TW-HsiaoChenNeural"), spec.get("rate", "+8%")
