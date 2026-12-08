@@ -16,8 +16,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          KLING_ACCESS_KEY: ${{ secrets.KLING_ACCESS_KEY }}
-          KLING_SECRET_KEY: ${{ secrets.KLING_SECRET_KEY }}
+          KLING_API_KEY: ${{ secrets.KLING_API_KEY }}
         run: |
           python3 - <<'PY'
           import json, os, re, time, urllib.request, urllib.error
@@ -101,16 +100,13 @@ jobs:
               st, j = req("https://api.anthropic.com/v1/models?limit=20", {"x-api-key": ak, "anthropic-version": "2023-06-01"})
               ids = [m.get("id") for m in j.get("data", [])]
               out.append(f"- Anthropic：{'✅ 有效' if st == 200 else f'⚠️ HTTP {st}'}" + (f"，可用模型：{'、'.join(f'`{i}`' for i in ids)}" if ids else ""))
-          ka, ks = os.environ.get("KLING_ACCESS_KEY", "").strip(), os.environ.get("KLING_SECRET_KEY", "").strip()
-          if not (ka and ks):
-              out.append(f"- 可靈：❌ 未設定（Access Key {'有' if ka else '無'}、Secret Key {'有' if ks else '無'}）")
+          kk = os.environ.get("KLING_API_KEY", "").strip()
+          if not kk:
+              out.append("- 可靈：❌ 未設定 KLING_API_KEY")
           else:
-              b64 = lambda d: base64.urlsafe_b64encode(d).rstrip(b"=")
-              now = int(time.time())
-              h = b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()); pl = b64(json.dumps({"iss": ka, "exp": now + 1800, "nbf": now - 5}).encode())
-              tok = (h + b"." + pl + b"." + b64(hmac.new(ks.encode(), h + b"." + pl, hashlib.sha256).digest())).decode()
-              st, j = req("https://api-singapore.klingai.com/v1/videos/image2video?pageNum=1&pageSize=1", {"Authorization": f"Bearer {tok}"})
-              out.append(f"- 可靈：{'✅ 驗證通過' if st == 200 and j.get('code') == 0 else f'⚠️ HTTP {st} code={j.get(chr(99)+chr(111)+chr(100)+chr(101))} {j.get(chr(109)+chr(101)+chr(115)+chr(115)+chr(97)+chr(103)+chr(101), chr(32))[:80]}'}")
+              st, j = req("https://api-singapore.klingai.com/v1/videos/image2video?pageNum=1&pageSize=1", {"Authorization": "Bearer " + kk})
+              ok = st == 200 and j.get("code") == 0
+              out.append("- 可靈：" + ("✅ 驗證通過" if ok else "⚠️ HTTP %s code=%s %s" % (st, j.get("code"), str(j.get("message", ""))[:80])))
           os.makedirs("ops", exist_ok=True)
           open("ops/gemini-models.md", "w").write("\n".join(out) + "\n")
           print("\n".join(out))
