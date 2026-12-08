@@ -1,0 +1,80 @@
+name: 仿真人英語版
+
+# Claude 分鏡 → Nano Banana 首幀（Claude 驗收）→ 可靈 3.0 動畫 → Gemini 英語配音 → 合成
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 劇代號
+        default: s1
+      ep:
+        description: 第幾集
+        default: "1"
+      stage:
+        description: 階段（all／script／cast／frames／video／voice／assemble）
+        default: all
+      redo:
+        description: 重做的鏡頭或角色 id（逗號分隔；script＝重寫分鏡）
+        default: ""
+      secs:
+        description: 目標秒數
+        default: "60"
+  push:
+    branches: [main]
+    paths: [ops/realfilm.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: realfilm
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      KLING_API_KEY: ${{ secrets.KLING_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.saga-tools
+          key: saga-media-v1
+      - name: 安裝 FFmpeg 與字型
+        timeout-minutes: 15
+        run: scripts/setup_media.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 參數
+        id: p
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json; j = json.load(open("ops/realfilm.json"))
+          for k, d in [("slug","s1"),("ep","1"),("stage","all"),("redo",""),("secs","60")]:
+              print(f"{k}={j.get(k, d)}")
+          PY
+          else
+            echo "slug=${{ inputs.slug }}" >> "$GITHUB_OUTPUT"; echo "ep=${{ inputs.ep }}" >> "$GITHUB_OUTPUT"
+            echo "stage=${{ inputs.stage }}" >> "$GITHUB_OUTPUT"; echo "redo=${{ inputs.redo }}" >> "$GITHUB_OUTPUT"
+            echo "secs=${{ inputs.secs }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 製作
+        run: |
+          python -m saga.realfilm "${{ steps.p.outputs.stage }}" --slug "${{ steps.p.outputs.slug }}" \
+            --ep "${{ steps.p.outputs.ep }}" --secs "${{ steps.p.outputs.secs }}" --redo "${{ steps.p.outputs.redo }}" 2>&1 | tee rf.log
+          exit ${PIPESTATUS[0]}
+      - name: 回寫日誌
+        if: always()
+        run: |
+          mkdir -p ops && cp rf.log "ops/realfilm-${{ steps.p.outputs.slug }}-ep${{ steps.p.outputs.ep }}.log" 2>/dev/null || true
+          git config user.name "saga-bot"; git config user.email "saga-bot@users.noreply.github.com"
+          git add ops/*.log; git diff --cached --quiet || (git commit -qm "仿真人產線日誌 [skip ci]" && git pull -q --rebase && git push -q)
