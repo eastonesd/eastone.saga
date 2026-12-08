@@ -170,11 +170,35 @@ def _tts_once(prompt: str, voice: str, out: Path):
     raw = out.with_suffix(".raw.wav")
     with wave.open(str(raw), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(int(m.group(1)) if m else 24000); w.writeframes(pcm)
-    # 去掉頭尾靜音
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af",
-                    "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
-                    "silenceremove=start_periods=1:start_threshold=-45dB,areverse", str(out)], check=True)
+    clean_voice(raw, out)
     raw.unlink(missing_ok=True)
+
+
+def clean_voice(src: Path, dst: Path):
+    """Gemini 配音頭尾常帶爆音／雜訊（滋滋）：以頻譜平坦度找出真正的語音段，切掉頭尾雜訊，加淡入淡出並去爆音"""
+    import numpy as np
+    with wave.open(str(src)) as w:
+        sr = w.getframerate()
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float) / 32768
+    n = int(sr * 0.02)
+    fr = x[:len(x) // n * n].reshape(-1, n)
+    rms = np.sqrt((fr ** 2).mean(1)) + 1e-9
+    spec = np.abs(np.fft.rfft(fr * np.hanning(n), axis=1)) + 1e-9
+    flat = np.exp(np.log(spec).mean(1)) / spec.mean(1)
+    speech = (20 * np.log10(rms) > -40) & (flat < 0.35)
+    if speech.any():
+        i0 = int(np.argmax(speech)); i1 = len(speech) - int(np.argmax(speech[::-1]))
+        x = x[max(0, i0 * n - int(sr * 0.03)):min(len(x), i1 * n + int(sr * 0.06))].copy()
+    f = int(sr * 0.012)
+    if len(x) > f * 4:
+        x[:f] *= np.linspace(0, 1, f); x[-f * 3:] *= np.linspace(1, 0, f * 3)
+    tmp = dst.with_suffix(".c.wav")
+    with wave.open(str(tmp), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp), "-af",
+                    "adeclick=w=55:o=75:t=2,lowpass=f=10000,alimiter=limit=0.89", str(dst)], check=True)
+    tmp.unlink(missing_ok=True)
 
 
 def tts(text: str, voice: str, style: str, out: Path):
@@ -454,44 +478,157 @@ def ass_time(t: float) -> str:
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
+def shot_plan(st: Store, ep: int, s: dict) -> dict | None:
+    """一鏡的時間表：影片要多長、放慢多少、每句台詞何時開口（對嘴與合成共用）"""
+    vid = st.get(f"ep{ep:02d}-{s['id']}.mp4")
+    lines, at = [], 0.25
+    for i, ln in enumerate(s.get("lines", [])):
+        p = st.get(f"ep{ep:02d}-{s['id']}-l{i + 1}.wav")
+        if p:
+            d = dur(p)
+            lines.append({"ln": ln, "wav": p, "at": at, "dur": d})
+            at += d + 0.2
+    need = at + 0.05 if lines else 0
+    png = st.get(f"ep{ep:02d}-{s['id']}.png")
+    if not vid and not png:
+        return None
+    base = dur(vid) if vid else float(s["secs"])
+    slow = min(1.25, need / base) if vid and need > base else 1.0
+    return {"vid": vid, "png": png, "base": base, "slow": slow, "length": max(base, need), "lines": lines}
+
+
+def prep_clip(plan: dict, out: Path, w: int, h: int):
+    """依時間表把影片放慢／延長最後一格，輸出無聲片段"""
+    length, base, slow = plan["length"], plan["base"], plan["slow"]
+    vf = f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},fps={FPS},setsar=1"
+    if plan["vid"]:
+        vf = f"setpts={slow}*PTS," + vf + f",tpad=stop_mode=clone:stop_duration={max(0, length - base * slow) + 0.1}"
+        cmd = ["ffmpeg", "-loglevel", "error", "-y", "-i", str(plan["vid"]), "-vf", vf]
+    else:
+        cmd = ["ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-i", str(plan["png"]), "-vf",
+               vf + f",zoompan=z='min(zoom+0.0006,1.08)':d=1:s={w}x{h}:fps={FPS}"]
+    subprocess.run(cmd + ["-t", f"{length:.3f}", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                          "-pix_fmt", "yuv420p", str(out)], check=True)
+
+
+def track(plan: dict, out: Path, only=None, min_len: float = 0):
+    """把（某位角色的）台詞依時間表排成一條音軌"""
+    items = [x for x in plan["lines"] if only is None or x["ln"]["speaker"] == only]
+    length = max(plan["length"], min_len)
+    cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-t", f"{length:.3f}", "-i", "anullsrc=r=48000:cl=mono"]
+    filt = []
+    for i, x in enumerate(items):
+        cmd += ["-i", str(x["wav"])]
+        filt.append(f"[{i + 1}:a]aresample=48000,adelay={int(x['at'] * 1000)}:all=1[a{i}]")
+    filt.append("[0:a]" + "".join(f"[a{i}]" for i in range(len(items))) + f"amix=inputs={len(items) + 1}:normalize=0:duration=first[o]")
+    subprocess.run(cmd + ["-filter_complex", ";".join(filt), "-map", "[o]", "-t", f"{length:.3f}", str(out)], check=True)
+
+
+# ── 6. 對嘴（可靈 Lip Sync）────────────────────────────────────
+MEDIA = "https://saga-media.eastone-sd.workers.dev"
+
+
+def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> dict:
+    report = {}
+    names = script.get("characters", {})
+    for s in script["shots"]:
+        out_name = f"ep{ep:02d}-{s['id']}-ls.mp4"
+        if s["id"] in redo or "lipsync" in redo:
+            st.drop(out_name)
+        if st.has(out_name):
+            continue
+        plan = shot_plan(st, ep, s)
+        speakers = []
+        for x in (plan or {}).get("lines", []):
+            sp = x["ln"]["speaker"]
+            if sp in s.get("characters", []) and sp not in speakers:
+                speakers.append(sp)
+        if not plan or not plan["vid"] or not speakers or plan["length"] < 2.2:
+            continue
+        stamp = int(time.time())
+        cur = st.dir / f"ep{ep:02d}-{s['id']}-ls0-{stamp}.mp4"
+        prep_clip(plan, cur, 720, 1280)
+        units = 0.0
+        try:
+            for k, sp in enumerate(speakers):
+                st.put(cur)
+                url = f"{MEDIA}/{st.tag}/{cur.name}"
+                time.sleep(3)
+                fj = kling("POST", "/v1/videos/identify-face", json={"video_url": url})["data"]
+                units += float(fj.get("final_unit_deduction") or 0)
+                faces = fj.get("face_data") or []
+                if not faces:
+                    raise RuntimeError("找不到臉")
+                face = faces[0]
+                if len(faces) > 1 and sp in cast:  # 多張臉：讓 Claude 對照定妝照挑出說話的人
+                    content = [{"type": "text", "text": f"Reference photo of {names.get(sp, {}).get('en_name', sp)}:"},
+                               img_block(cast[sp], 512)]
+                    for i, f in enumerate(faces):
+                        fp = st.dir / f"face{i}.jpg"
+                        fp.write_bytes(requests.get(f["face_image"], timeout=60).content)
+                        content += [{"type": "text", "text": f"Face {i}:"}, img_block(fp, 256)]
+                    content.append({"type": "text", "text": 'Which face is the same person as the reference? Answer ONLY JSON {"face": <index>}.'})
+                    try:
+                        face = faces[int(_extract_json(claude(content, max_tokens=200))["face"])]
+                    except Exception:
+                        pass
+                aud = st.dir / f"ls-{s['id']}-{sp}.wav"
+                track(plan, aud, only=sp)
+                ms = int(plan["length"] * 1000)
+                j = kling("POST", "/v1/videos/advanced-lip-sync", json={
+                    "session_id": fj["session_id"],
+                    "face_choose": [{"face_id": face["face_id"], "sound_file": base64.b64encode(aud.read_bytes()).decode(),
+                                     "sound_start_time": 0, "sound_end_time": ms,
+                                     "sound_insert_time": 0, "sound_volume": 1, "original_audio_volume": 0}]})
+                tid = j["data"]["task_id"]
+                log(f"▶ 對嘴 {s['id']}（{sp}）送出")
+                for _ in range(120):
+                    time.sleep(10)
+                    d = kling("GET", f"/v1/videos/advanced-lip-sync/{tid}")["data"]
+                    if d["task_status"] in ("succeed", "succeeded", "failed"):
+                        break
+                if d["task_status"] == "failed":
+                    raise RuntimeError(d.get("task_status_msg", "失敗"))
+                units += float(d.get("final_unit_deduction") or 0)
+                nxt = st.dir / f"ep{ep:02d}-{s['id']}-ls{k + 1}-{stamp}.mp4"
+                nxt.write_bytes(requests.get(d["task_result"]["videos"][0]["url"], timeout=300).content)
+                cur = nxt
+            final = st.dir / out_name
+            shutil.copy(cur, final)
+            st.put(final)
+            report[s["id"]] = {"speakers": speakers, "units": round(units, 2)}
+            log(f"   ✓ {s['id']} 對嘴完成（扣 {units:.2f} 點）")
+        except Exception as e:
+            report[s["id"]] = {"error": str(e)[:200], "units": round(units, 2)}
+            log(f"   ✗ {s['id']} 對嘴失敗，沿用原片：{e}")
+    return report
+
+
+# ── 7. 合成 ────────────────────────────────────────────────────
 def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
     d = st.dir / f"asm{ep:02d}"
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir()
     clips, subs, audio, t = [], [], [], 0.0
     for s in script["shots"]:
-        vid = st.get(f"ep{ep:02d}-{s['id']}.mp4")
-        lines = [(ln, st.get(f"ep{ep:02d}-{s['id']}-l{i + 1}.wav")) for i, ln in enumerate(s.get("lines", []))]
-        need = 0.25 + sum(dur(p) + 0.2 for _, p in lines if p)
-        src = vid or st.get(f"ep{ep:02d}-{s['id']}.png")
-        if not src:
+        plan = shot_plan(st, ep, s)
+        if not plan:
             log(f"   ⚠️ {s['id']} 沒有素材，略過")
             continue
-        base = dur(vid) if vid else float(s["secs"])
-        length = max(base, need)
         c = d / f"{s['id']}.mp4"
-        vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},fps={FPS},setsar=1")
-        if vid:
-            # 不夠長就放慢到 1.25 倍，再不夠用最後一格停住
-            slow = min(1.25, max(1.0, need / base)) if need > base else 1.0
-            vf = f"setpts={slow}*PTS," + vf + f",tpad=stop_mode=clone:stop_duration={max(0, length - base * slow) + 0.1}"
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(vid), "-vf", vf, "-t", f"{length:.3f}",
-                            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", str(c)], check=True)
+        ls = st.get(f"ep{ep:02d}-{s['id']}-ls.mp4")
+        if ls:  # 對嘴版已照時間表剪好長度
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(ls), "-vf",
+                            f"scale={W}:{H}:flags=lanczos,fps={FPS},setsar=1,tpad=stop_mode=clone:stop_duration=0.5",
+                            "-t", f"{plan['length']:.3f}", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                            "-pix_fmt", "yuv420p", str(c)], check=True)
         else:
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-i", str(src), "-vf",
-                            vf + f",zoompan=z='min(zoom+0.0006,1.08)':d=1:s={W}x{H}:fps={FPS}", "-t", f"{length:.3f}",
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", str(c)], check=True)
+            prep_clip(plan, c, W, H)
         clips.append(c)
-        at = t + 0.25
-        for ln, p in lines:
-            if not p:
-                continue
-            dl = dur(p)
-            audio.append((p, at))
-            subs.append((at, at + dl, ln["text"]))
-            at += dl + 0.2
-        t += length
-    # 字幕（英文，畫面下方三分之一）
+        for x in plan["lines"]:
+            audio.append((x["wav"], t + x["at"]))
+            subs.append((t + x["at"], t + x["at"] + x["dur"], x["ln"]["text"]))
+        t += plan["length"]
     ass = d / "subs.ass"
     ass.write_text(
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n"
@@ -503,7 +640,6 @@ def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
     lst.write_text("".join(f"file '{c.name}'\n" for c in clips))
     silent = d / "silent.mp4"
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(silent)], check=True)
-    # 配音混音
     cmd = ["ffmpeg", "-loglevel", "error", "-y", "-i", str(silent)]
     filt = []
     for i, (p, at) in enumerate(audio):
@@ -516,7 +652,7 @@ def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
     out = st.dir / f"{slug}-en-ep{ep:02d}.mp4"
     cmd += ["-filter_complex", ";".join(filt), "-map", "[vout]"] + (["-map", "[aout]"] if audio else []) + [
         "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS),
-        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{t:.3f}", str(out)]
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{t:.3f}", str(out)]
     subprocess.run(cmd, check=True)
     st.put(out)
     log(f"▶ 成片 {out.name}：{dur(out):.1f} 秒")
@@ -526,7 +662,7 @@ def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
 # ── 主流程 ─────────────────────────────────────────────────────
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["all", "script", "cast", "frames", "video", "voice", "assemble", "post"])
+    ap.add_argument("stage", choices=["all", "script", "cast", "frames", "video", "voice", "lipsync", "assemble", "post"])
     ap.add_argument("--slug", required=True)
     ap.add_argument("--ep", type=int, required=True)
     ap.add_argument("--secs", type=int, default=60)
@@ -537,10 +673,10 @@ def main(argv=None):
     t0 = time.time()
     rep_name = f"ep{a.ep:02d}-report.json"
     report = read_json(st.get(rep_name)) if st.has(rep_name) else {}
-    stages = {"all": ["script", "cast", "frames", "video", "voice", "assemble"], "post": ["voice", "assemble"]}.get(a.stage, [a.stage])
+    stages = {"all": ["script", "cast", "frames", "video", "voice", "lipsync", "assemble"], "post": ["voice", "lipsync", "assemble"]}.get(a.stage, [a.stage])
     script = stage_script(st, a.slug, a.ep, a.secs, "script" in redo)
     try:
-        if "cast" in stages or "frames" in stages:
+        if {"cast", "frames", "lipsync"} & set(stages):
             cast = stage_cast(st, a.slug, script, redo)
         if "frames" in stages:
             report.setdefault("frames", {}).update(stage_frames(st, a.slug, a.ep, script, cast, redo))
@@ -548,6 +684,8 @@ def main(argv=None):
             report.setdefault("video", {}).update(stage_video(st, a.ep, script, redo))
         if "voice" in stages:
             report["voices"] = stage_voice(st, a.ep, script, redo)
+        if "lipsync" in stages:
+            report.setdefault("lipsync", {}).update(stage_lipsync(st, a.ep, script, cast, redo))
         if "assemble" in stages:
             report["final"] = stage_assemble(st, a.slug, a.ep, script).name
     finally:
@@ -555,7 +693,7 @@ def main(argv=None):
         p = st.dir / rep_name
         p.write_text(json.dumps(report, ensure_ascii=False, indent=2))
         st.put(p)
-        units = sum(v.get("units", 0) for v in report.get("video", {}).values())
+        units = sum(v.get("units", 0) for k in ("video", "lipsync") for v in report.get(k, {}).values())
         log(f"▶ 本集累計可靈扣點：{units}；耗時 {(time.time() - t0) / 60:.1f} 分")
 
 

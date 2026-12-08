@@ -4,3 +4,4 @@ edge-tts>=7.0
 kaggle>=2.2
 six
 modal>=1.0
+numpy>=1.26
