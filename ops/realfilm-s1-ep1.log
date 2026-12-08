@@ -1,0 +1,16 @@
+▶ Claude 編寫英文分鏡…
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 536, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 514, in main
+    script = stage_script(st, a.slug, a.ep, a.secs, "script" in redo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 232, in stage_script
+    script = _extract_json(claude(prompt, SCRIPT_SYS))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 110, in claude
+    raise RuntimeError(f"Claude HTTP {r.status_code}: {r.text[:400]}")
+RuntimeError: Claude HTTP 400: {"type":"error","error":{"type":"invalid_request_error","message":"`temperature` is deprecated for this model."},"request_id":"req_011ChpZAYEfxniuETTP8XjH2"}
