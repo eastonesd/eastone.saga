@@ -1,16 +1,35 @@
 ▶ Claude 編寫英文分鏡…
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 536, in <module>
-    sys.exit(main())
-             ^^^^^^
-  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 514, in main
-    script = stage_script(st, a.slug, a.ep, a.secs, "script" in redo)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 232, in stage_script
-    script = _extract_json(claude(prompt, SCRIPT_SYS))
-                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/eastone.saga/eastone.saga/saga/realfilm.py", line 110, in claude
-    raise RuntimeError(f"Claude HTTP {r.status_code}: {r.text[:400]}")
-RuntimeError: Claude HTTP 400: {"type":"error","error":{"type":"invalid_request_error","message":"`temperature` is deprecated for this model."},"request_id":"req_011ChpZAYEfxniuETTP8XjH2"}
+   《Iron Cell Revenge: Blood for Blood》12 鏡、共 61 秒（46 秒）
+▶ 定妝照 chen_feng（第 1 次）
+   驗收：通過｜A single photoreal Asian male with a buzz cut, intense eyes, a faint scar on his left cheek, a black wool coat over a charcoal suit and an open white shirt with no tie, with no visible deformities or 
+▶ 定妝照 lin_su（第 1 次）
+   驗收：通過｜Photoreal single Asian woman with a low black ponytail, fitted black leather blazer, burgundy silk blouse and dark trousers matches the brief's cold elite look, with no visible deformities or text.
+▶ 定妝照 zhao_meiling（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s01（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s02（第 1 次）
+   驗收：通過｜The shot matches the reference and brief, with the same buzz-cut actor in a black coat, charcoal suit and open white shirt outside prison walls under a stormy sky, a puddle reflection, photoreal rende
+▶ 首幀 s03（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s04（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s05（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s06（第 1 次）
+   驗收：通過｜Zhao Meiling's wavy chestnut hair, red lips, emerald sleeveless dress and diamond necklace match the reference, and she holds a microphone and champagne flute beside a white-and-gold cake in a gold-li
+▶ 首幀 s07（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s08（第 1 次）
+   驗收：不通過｜Only one security guard appears instead of the two the brief calls for, and Chen Feng walks in front of Lin Su toward the camera rather than behind her with his eyes on the doors.
+▶ 首幀 s08（第 2 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s09（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s10（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s11（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 首幀 s12（第 1 次）
+   驗收：通過｜驗收略過（JSONDecodeError）
+▶ 本集累計可靈扣點：0；耗時 6.5 分
