@@ -1,47 +1,17 @@
-▶ 配音 s01 第 1 句（Iapetus）
-   配音過長（11.5 秒，上限 5.6），改用第 2 種寫法
-   配音過長（8.6 秒，上限 5.6），改用第 3 種寫法
-▶ 配音 s02 第 1 句（Iapetus）
-   配音過長（6.7 秒，上限 2.9），改用第 2 種寫法
-   配音過長（5.0 秒，上限 2.9），改用第 3 種寫法
-▶ 配音 s03 第 1 句（Kore）
-   配音過長（6.9 秒，上限 2.9），改用第 2 種寫法
-   配音過長（3.9 秒，上限 2.9），改用第 3 種寫法
-▶ 配音 s04 第 1 句（Algenib）
-▶ 配音 s04 第 2 句（Kore）
-   配音過長（8.9 秒，上限 5.1），改用第 2 種寫法
-   配音過長（7.1 秒，上限 5.1），改用第 3 種寫法
-▶ 配音 s05 第 1 句（Algenib）
-   配音過長（11.1 秒，上限 7.9），改用第 2 種寫法
-▶ 配音 s06 第 1 句（Leda）
-▶ 配音 s07 第 1 句（Leda）
-   配音過長（7.3 秒，上限 5.1），改用第 2 種寫法
-   配音過長（6.5 秒，上限 5.1），改用第 3 種寫法
-▶ 配音 s08 第 1 句（Kore）
-▶ 配音 s10 第 1 句（Leda）
-   配音過長（10.0 秒，上限 6.2），改用第 2 種寫法
-   配音過長（9.3 秒，上限 6.2），改用第 3 種寫法
-▶ 配音 s11 第 1 句（Algenib）
-   配音過長（13.4 秒，上限 6.8），改用第 2 種寫法
-   配音過長（9.3 秒，上限 6.8），改用第 3 種寫法
-▶ 配音 s12 第 1 句（Algenib）
 ▶ 對嘴 s03（lin_su）送出
-   ✗ s03 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+   ✗ s03 對嘴失敗，沿用原片：The model detected a face that is too small
 ▶ 對嘴 s04（chen_feng）送出
-   ✗ s04 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+▶ 對嘴 s04（lin_su）送出
+   ✓ s04 對嘴完成（扣 1.10 點）
 ▶ 對嘴 s05（chen_feng）送出
-   ✗ s05 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
-▶ 對嘴 s06（zhao_meiling）送出
-   ✓ s06 對嘴完成（扣 1.05 點）
-▶ 對嘴 s07（zhao_meiling）送出
-   ✓ s07 對嘴完成（扣 1.05 點）
+   ✓ s05 對嘴完成（扣 0.55 點）
 ▶ 對嘴 s08（lin_su）送出
-   ✗ s08 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+   ✓ s08 對嘴完成（扣 0.55 點）
 ▶ 對嘴 s10（zhao_meiling）送出
-   ✗ s10 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+   ✓ s10 對嘴完成（扣 0.55 點）
 ▶ 對嘴 s11（chen_feng）送出
-   ✗ s11 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+   ✗ s11 對嘴失敗，沿用原片：'videos'
 ▶ 對嘴 s12（chen_feng）送出
-   ✗ s12 對嘴失敗，沿用原片：The audio end timestamp must be less than or equal to the full video duration
+   ✓ s12 對嘴完成（扣 1.05 點）
 ▶ 成片 s1-en-ep01.mp4：62.6 秒
-▶ 本集累計可靈扣點：39.05；耗時 15.3 分
+▶ 本集累計可靈扣點：42.6；耗時 42.1 分
