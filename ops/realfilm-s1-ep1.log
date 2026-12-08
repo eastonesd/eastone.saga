@@ -1,35 +1,40 @@
-▶ Claude 編寫英文分鏡…
-   《Iron Cell Revenge: Blood for Blood》12 鏡、共 61 秒（46 秒）
-▶ 定妝照 chen_feng（第 1 次）
-   驗收：通過｜A single photoreal Asian male with a buzz cut, intense eyes, a faint scar on his left cheek, a black wool coat over a charcoal suit and an open white shirt with no tie, with no visible deformities or 
-▶ 定妝照 lin_su（第 1 次）
-   驗收：通過｜Photoreal single Asian woman with a low black ponytail, fitted black leather blazer, burgundy silk blouse and dark trousers matches the brief's cold elite look, with no visible deformities or text.
-▶ 定妝照 zhao_meiling（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s01（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s02（第 1 次）
-   驗收：通過｜The shot matches the reference and brief, with the same buzz-cut actor in a black coat, charcoal suit and open white shirt outside prison walls under a stormy sky, a puddle reflection, photoreal rende
-▶ 首幀 s03（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s04（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s05（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s06（第 1 次）
-   驗收：通過｜Zhao Meiling's wavy chestnut hair, red lips, emerald sleeveless dress and diamond necklace match the reference, and she holds a microphone and champagne flute beside a white-and-gold cake in a gold-li
-▶ 首幀 s07（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s08（第 1 次）
-   驗收：不通過｜Only one security guard appears instead of the two the brief calls for, and Chen Feng walks in front of Lin Su toward the camera rather than behind her with his eyes on the doors.
-▶ 首幀 s08（第 2 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
 ▶ 首幀 s09（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s10（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s11（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 首幀 s12（第 1 次）
-   驗收：通過｜驗收略過（JSONDecodeError）
-▶ 本集累計可靈扣點：0；耗時 6.5 分
+   驗收：通過｜Chen Feng's short hair, black overcoat, and white shirt match the reference, the gilded doors burst inward with splinters and dust as his leg lowers, and the frame looks photographic with no visible d
+▶ 可靈送出 s01（4 秒，720p）
+▶ 可靈送出 s02（5 秒，720p）
+▶ 可靈送出 s03（5 秒，720p）
+▶ 可靈送出 s04（5 秒，720p）
+▶ 可靈送出 s05（5 秒，720p）
+   ✓ s01 完成（3.4 分，扣 2.4 點）
+   ✓ s04 完成（3.4 分，扣 3.0 點）
+▶ 可靈送出 s06（6 秒，720p）
+▶ 可靈送出 s07（5 秒，720p）
+   ✓ s02 完成（3.7 分，扣 3.0 點）
+   ✓ s03 完成（3.8 分，扣 3.0 點）
+   ✓ s05 完成（3.8 分，扣 3.0 點）
+▶ 可靈送出 s08（5 秒，720p）
+▶ 可靈送出 s09（4 秒，720p）
+▶ 可靈送出 s10（5 秒，720p）
+   ✓ s07 完成（3.1 分，扣 3.0 點）
+▶ 可靈送出 s11（6 秒，720p）
+   ✓ s06 完成（3.4 分，扣 3.6 點）
+   ✓ s09 完成（3.0 分，扣 2.4 點）
+▶ 可靈送出 s12（6 秒，720p）
+   ✓ s08 完成（3.5 分，扣 3.0 點）
+   ✓ s10 完成（3.6 分，扣 3.0 點）
+   ✓ s11 完成（2.6 分，扣 3.6 點）
+   ✓ s12 完成（2.5 分，扣 3.6 點）
+▶ 配音 s01 第 1 句（Iapetus）
+▶ 配音 s02 第 1 句（Iapetus）
+▶ 配音 s03 第 1 句（Kore）
+▶ 配音 s04 第 1 句（Algenib）
+▶ 配音 s04 第 2 句（Kore）
+▶ 配音 s05 第 1 句（Algenib）
+▶ 配音 s06 第 1 句（Leda）
+▶ 配音 s07 第 1 句（Leda）
+▶ 配音 s08 第 1 句（Kore）
+▶ 配音 s10 第 1 句（Leda）
+▶ 配音 s11 第 1 句（Algenib）
+▶ 配音 s12 第 1 句（Algenib）
+▶ 成片 s1-en-ep01.mp4：127.8 秒
+▶ 本集累計可靈扣點：36.6；耗時 14.0 分
