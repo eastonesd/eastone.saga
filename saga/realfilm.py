@@ -573,8 +573,8 @@ def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> di
                     except Exception:
                         pass
                 aud = st.dir / f"ls-{s['id']}-{sp}.wav"
+                ms = int(min(plan["length"], dur(cur)) * 1000) - 60
                 track(plan, aud, only=sp)
-                ms = int(plan["length"] * 1000)
                 j = kling("POST", "/v1/videos/advanced-lip-sync", json={
                     "session_id": fj["session_id"],
                     "face_choose": [{"face_id": face["face_id"], "sound_file": base64.b64encode(aud.read_bytes()).decode(),
