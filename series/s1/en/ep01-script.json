@@ -1,0 +1,247 @@
+{
+  "title": "Iron Cell Revenge: Blood for Blood",
+  "logline": "Framed by his best friend and buried in prison for five years, Chen Feng walks out with an army behind him, and the first stop on his revenge list is the Zhao family's glittering engagement party.",
+  "characters": {
+    "chen_feng": {
+      "en_name": "Chen Feng",
+      "voice_gender": "male",
+      "voice_age": "20s",
+      "voice_quality": "deep, gravelly, controlled menace"
+    },
+    "zhao_tianhao": {
+      "en_name": "Zhao Tianhao",
+      "voice_gender": "male",
+      "voice_age": "20s",
+      "voice_quality": "smooth, polished baritone with an arrogant edge"
+    },
+    "lin_su": {
+      "en_name": "Lin Su",
+      "voice_gender": "female",
+      "voice_age": "20s",
+      "voice_quality": "cool, low, crisp and commanding"
+    },
+    "zhao_meiling": {
+      "en_name": "Zhao Meiling",
+      "voice_gender": "female",
+      "voice_age": "20s",
+      "voice_quality": "bright, bubbly, shrill when scared"
+    },
+    "narrator": {
+      "en_name": "Narrator",
+      "voice_gender": "male",
+      "voice_age": "30s",
+      "voice_quality": "dark, resonant trailer voice"
+    }
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "secs": 4,
+      "location": "prison_gate",
+      "characters": [
+        "chen_feng"
+      ],
+      "frame": "Vertical close-up of a massive rusted iron prison gate, a sliver of pale overcast light cracking down its center. Through the gap stands the dark silhouette of a man with a buzz cut. Wet concrete glistens below. Cold desaturated tones, heavy shadows, rain mist in the air.",
+      "motion": "The gate grinds open with sparks of rust falling; slow push-in toward the silhouette; narrator speaks.",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Five years ago, my best friend sent me here.",
+          "delivery": "low, bitter, measured"
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "secs": 5,
+      "location": "prison_gate",
+      "characters": [
+        "chen_feng"
+      ],
+      "frame": "Low-angle full-body shot on wet asphalt. Chen Feng, 28, buzz cut, scar on his left cheek, wears a black tailored wool trench coat over a charcoal suit and a crisp white shirt with no tie. He stands just outside the concrete prison walls with his jaw set. Grey storm sky behind him, puddles reflecting his figure, framed tall in 9:16.",
+      "motion": "Camera slowly tilts up from his boots to his face; he lifts his eyes to the sky and exhales; narrator speaks.",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Today, he finds out who he buried alive.",
+          "delivery": "ominous, slow, a hint of a smile"
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "secs": 5,
+      "location": "prison_gate",
+      "characters": [
+        "lin_su",
+        "chen_feng"
+      ],
+      "frame": "Wide vertical shot down a wet road lined with a dozen identical black luxury sedans. Two rows of men in black suits stand at attention along them. At the front, Lin Su, 26, long black low ponytail, black leather blazer over a burgundy silk blouse, faces the prison. Chen Feng is seen from behind in the foreground, his trench coat dark against the grey.",
+      "motion": "All the men drop into a deep 90-degree bow at once as Lin Su bows her head; slow pull-back to reveal the whole convoy; Lin Su speaks.",
+      "lines": [
+        {
+          "speaker": "lin_su",
+          "text": "Welcome home, Boss.",
+          "delivery": "crisp, reverent, carrying across the road"
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "secs": 5,
+      "location": "prison_gate",
+      "characters": [
+        "lin_su",
+        "chen_feng"
+      ],
+      "frame": "Medium two-shot beside an open rear door of a black sedan. Lin Su holds the door with one hand and a tablet in the other. Chen Feng stands facing her, his face hard and unreadable, rain beading on his coat shoulders. Moody overcast light, shallow depth of field on the bowing men behind.",
+      "motion": "Gentle handheld drift; Chen Feng speaks without looking at her; Lin Su turns the tablet toward him and speaks.",
+      "lines": [
+        {
+          "speaker": "chen_feng",
+          "text": "Where's Zhao Tianhao?",
+          "delivery": "quiet, ice-cold"
+        },
+        {
+          "speaker": "lin_su",
+          "text": "Throwing his sister's engagement party. Tonight.",
+          "delivery": "precise, a flicker of anticipation"
+        }
+      ]
+    },
+    {
+      "id": "s05",
+      "secs": 5,
+      "location": "prison_gate",
+      "characters": [
+        "chen_feng",
+        "lin_su"
+      ],
+      "frame": "Close-up of Chen Feng in the back seat of the sedan, half his face lit by grey window light and the scar on his left cheek sharp. In the edge of the frame, Lin Su's hand rests on a lacquered crimson gift box sealed with a black ribbon on the seat beside him.",
+      "motion": "Slow push-in; his eyes slide to the red box and a faint smirk forms; Chen Feng speaks; the car door shuts with a heavy thud.",
+      "lines": [
+        {
+          "speaker": "chen_feng",
+          "text": "Good. I'd hate to show up empty-handed.",
+          "delivery": "soft, amused, deadly"
+        }
+      ]
+    },
+    {
+      "id": "s06",
+      "secs": 6,
+      "location": "zhao_mansion",
+      "characters": [
+        "zhao_meiling"
+      ],
+      "frame": "Medium vertical shot of a luxurious penthouse ballroom glowing warm gold, with the city skyline at night through floor-to-ceiling windows. Zhao Meiling, 24, wavy chestnut hair, red lips, sleeveless emerald-green cocktail dress, diamond necklace, stands on a small stage holding a microphone and a champagne flute. Elegant guests in blurred background, a tall white-and-gold engagement cake beside her.",
+      "motion": "Slow arc around her; she raises the glass to the crowd, beaming; Zhao Meiling speaks.",
+      "lines": [
+        {
+          "speaker": "zhao_meiling",
+          "text": "Thank you all for coming to the happiest night of my life!",
+          "delivery": "bubbly, showy, self-adoring"
+        }
+      ]
+    },
+    {
+      "id": "s07",
+      "secs": 5,
+      "location": "zhao_mansion",
+      "characters": [
+        "zhao_meiling"
+      ],
+      "frame": "Close-up of Zhao Meiling stepping off the stage edge, admiring a huge diamond engagement ring on her raised hand, champagne in the other. An unnamed socialite leans in, out of focus. Golden bokeh lights, her smile smug and cruel.",
+      "motion": "Static; she rolls her eyes with a laugh and Zhao Meiling speaks, then sips her champagne.",
+      "lines": [
+        {
+          "speaker": "zhao_meiling",
+          "text": "Chen Feng? That fall guy's probably rotting in a cell.",
+          "delivery": "mocking, careless, giggling"
+        }
+      ]
+    },
+    {
+      "id": "s08",
+      "secs": 5,
+      "location": "zhao_mansion",
+      "characters": [
+        "lin_su",
+        "chen_feng"
+      ],
+      "frame": "Medium shot in a marble corridor outside tall gilded double doors. Two burly security guards in earpieces step forward, palms out, blocking Chen Feng. Lin Su is already between them, one hand clamped on a guard's wrist and twisting it. Chen Feng keeps walking behind her, eyes fixed on the doors. Warm light, long shadows on the marble.",
+      "motion": "The guard buckles to one knee as Lin Su twists; the second guard backs off; Lin Su speaks; Chen Feng passes untouched.",
+      "lines": [
+        {
+          "speaker": "lin_su",
+          "text": "Touch him, and you lose the hand.",
+          "delivery": "flat, calm, utterly certain"
+        }
+      ]
+    },
+    {
+      "id": "s09",
+      "secs": 4,
+      "location": "zhao_mansion",
+      "characters": [
+        "chen_feng"
+      ],
+      "frame": "Wide vertical shot from inside the ballroom looking down a white aisle toward tall gilded double doors that are bursting open inward, both doors mid-swing, splinters and dust in the air. Chen Feng stands in the doorway, silhouetted by the bright corridor light behind him, one leg just lowering from the kick. Elegant guests in the foreground turn their heads in shock.",
+      "motion": "The doors finish swinging open and bang against the walls; Chen Feng steps forward into the room; guests flinch. Static camera.",
+      "lines": []
+    },
+    {
+      "id": "s10",
+      "secs": 5,
+      "location": "zhao_mansion",
+      "characters": [
+        "zhao_meiling"
+      ],
+      "frame": "Close-up of Zhao Meiling on stage, her glamorous smile frozen mid-laugh, microphone still raised, diamonds catching the spotlight. Behind her the gold-and-white engagement backdrop. The color drains from her face.",
+      "motion": "Slow push-in; her microphone hand trembles and drops slightly; Zhao Meiling speaks in a stammer.",
+      "lines": [
+        {
+          "speaker": "zhao_meiling",
+          "text": "Ch-Chen Feng? You... you're supposed to be dead!",
+          "delivery": "breathless, shaking, rising to a squeak"
+        }
+      ]
+    },
+    {
+      "id": "s11",
+      "secs": 6,
+      "location": "zhao_mansion",
+      "characters": [
+        "chen_feng",
+        "lin_su"
+      ],
+      "frame": "Medium frontal shot of Chen Feng walking down the center aisle of the ballroom, his black trench coat open, face stone-cold. Lin Su walks one step behind him carrying the crimson gift box in both hands. Stunned guests on both sides, champagne glasses frozen in midair.",
+      "motion": "Camera tracks backward as he advances; guests part to either side; Chen Feng speaks without breaking stride.",
+      "lines": [
+        {
+          "speaker": "chen_feng",
+          "text": "Five years, Meiling. You really thought I wouldn't RSVP?",
+          "delivery": "slow, dry, dangerous calm"
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "secs": 6,
+      "location": "zhao_mansion",
+      "characters": [
+        "chen_feng",
+        "zhao_meiling"
+      ],
+      "frame": "Medium two-shot on the stage. Chen Feng stands over Zhao Meiling and holds the lacquered crimson box out toward her. A thin dark-red stain seeps from beneath the lid's seam. She has stumbled back against the engagement cake, hands raised and eyes wide with terror. Spotlight from above, deep shadows on his scarred face.",
+      "motion": "Slow push-in on Chen Feng as he tilts the box toward her and Chen Feng speaks; she lets out a choked gasp; hold on his cold smile, freeze frame.",
+      "lines": [
+        {
+          "speaker": "chen_feng",
+          "text": "Your gift. Open it. Your brother will recognize what's inside.",
+          "delivery": "whispered, chilling, savoring every word"
+        }
+      ]
+    }
+  ]
+}

@@ -217,6 +217,12 @@ Rules:
 
 def stage_script(st: Store, slug: str, ep: int, secs: int, force: bool) -> dict:
     name = f"ep{ep:02d}-script.json"
+    pinned = ROOT / "series" / slug / "en" / name  # 人工修訂版優先
+    if pinned.exists() and not force:
+        p = st.dir / name
+        p.write_text(pinned.read_text())
+        st.put(p)
+        return read_json(p)
     if st.has(name) and not force:
         return read_json(st.get(name))
     bible = read_json(ROOT / "series" / slug / "bible.json")
@@ -287,7 +293,7 @@ def qc(img: Path, refs: list[tuple[str, Path]], brief: str) -> tuple[bool, str]:
                     "watermark; wrong number of main people; the brief's key action or setting is missing. "
                     "Otherwise pass. Be strict but practical.")}]
     try:
-        j = _extract_json(claude(content, QC_SYS, max_tokens=300))
+        j = _extract_json(claude(content, QC_SYS, max_tokens=1000))
         return bool(j.get("pass")), str(j.get("reason", ""))[:200]
     except Exception as e:  # 驗收失敗不擋產線
         return True, f"驗收略過（{type(e).__name__}）"
