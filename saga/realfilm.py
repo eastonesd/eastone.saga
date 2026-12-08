@@ -94,9 +94,9 @@ class Store:
 
 
 # ── Claude ─────────────────────────────────────────────────────
-def claude(content, system: str = "", max_tokens: int = 16000, temperature: float = 0.7) -> str:
+def claude(content, system: str = "", max_tokens: int = 16000) -> str:
     key = os.environ["ANTHROPIC_API_KEY"].strip()
-    body = {"model": CLAUDE_MODEL, "max_tokens": max_tokens, "temperature": temperature,
+    body = {"model": CLAUDE_MODEL, "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": content}]}
     if system:
         body["system"] = system
@@ -287,7 +287,7 @@ def qc(img: Path, refs: list[tuple[str, Path]], brief: str) -> tuple[bool, str]:
                     "watermark; wrong number of main people; the brief's key action or setting is missing. "
                     "Otherwise pass. Be strict but practical.")}]
     try:
-        j = _extract_json(claude(content, QC_SYS, max_tokens=300, temperature=0))
+        j = _extract_json(claude(content, QC_SYS, max_tokens=300))
         return bool(j.get("pass")), str(j.get("reason", ""))[:200]
     except Exception as e:  # 驗收失敗不擋產線
         return True, f"驗收略過（{type(e).__name__}）"
