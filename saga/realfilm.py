@@ -158,17 +158,38 @@ def nano_banana(prompt: str, refs: list[Path], out: Path, aspect: str = "9:16") 
     return False
 
 
-def tts(text: str, voice: str, style: str, out: Path):
+def _tts_once(prompt: str, voice: str, out: Path):
     j = gemini(TTS_MODEL, {
-        "contents": [{"parts": [{"text": f"{style.strip().rstrip('.:')}: {text}" if style else text}]}],
+        "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}})
     part = j["candidates"][0]["content"]["parts"][0]
     d = part.get("inlineData") or part["inline_data"]
     pcm = base64.b64decode(d["data"])
-    rate = int(re.search(r"rate=(\d+)", d.get("mimeType", "")).group(1)) if "rate=" in d.get("mimeType", "") else 24000
-    with wave.open(str(out), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm)
+    m = re.search(r"rate=(\d+)", d.get("mimeType", ""))
+    raw = out.with_suffix(".raw.wav")
+    with wave.open(str(raw), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(int(m.group(1)) if m else 24000); w.writeframes(pcm)
+    # 去掉頭尾靜音
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af",
+                    "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                    "silenceremove=start_periods=1:start_threshold=-45dB,areverse", str(out)], check=True)
+    raw.unlink(missing_ok=True)
+
+
+def tts(text: str, voice: str, style: str, out: Path):
+    """語音模型容易把表演指示也唸出來：用導演筆記格式，並以長度檢查；太長就退回只唸台詞"""
+    limit = len(text.split()) / 1.8 + 1.2
+    prompts = [f"Read aloud ONLY the line under TRANSCRIPT. Never read the notes.\n"
+               f"### DIRECTOR'S NOTES\nPerformance: {style}\n### TRANSCRIPT\n{text}",
+               f"Say {style.strip().rstrip('.')}: {text}", text]
+    for i, pr in enumerate(prompts):
+        _tts_once(pr, voice, out)
+        d = dur(out)
+        if d <= limit:
+            return
+        log(f"   配音過長（{d:.1f} 秒，上限 {limit:.1f}），改用第 {i + 2} 種寫法")
+    log("   ⚠️ 三種寫法都偏長，保留最後一版")
 
 
 # ── 可靈 ───────────────────────────────────────────────────────
@@ -410,13 +431,13 @@ def stage_voice(st: Store, ep: int, script: dict, redo: set) -> dict:
     for s in script["shots"]:
         for i, ln in enumerate(s.get("lines", [])):
             name = f"ep{ep:02d}-{s['id']}-l{i + 1}.wav"
-            if s["id"] in redo:
+            if s["id"] in redo or "voices" in redo:
                 st.drop(name)
             if st.has(name):
                 continue
             out = st.dir / name
             v = voices.get(ln["speaker"], "Charon")
-            tts(ln["text"], v, f"Say this as a line in a TV drama, {ln.get('delivery', 'natural')}", out)
+            tts(ln["text"], v, ln.get("delivery", "natural, dramatic"), out)
             st.put(out)
             log(f"▶ 配音 {s['id']} 第 {i + 1} 句（{v}）")
     return voices
@@ -475,7 +496,7 @@ def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
     ass.write_text(
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
-        "Style: D,Noto Sans CJK TC,70,&H00FFFFFF,&H00000000,&H80000000,1,0,1,4,1,2,90,90,560\n\n[Events]\n"
+        "Style: D,Noto Sans CJK TC,70,&H00FFFFFF,&H00000000,&H80000000,1,0,1,4,1,2,90,90,420\n\n[Events]\n"
         "Format: Layer, Start, End, Style, Text\n"
         + "".join(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},D,{x.replace(chr(10), ' ')}\n" for a, b, x in subs))
     lst = d / "list.txt"
@@ -505,7 +526,7 @@ def stage_assemble(st: Store, slug: str, ep: int, script: dict) -> Path:
 # ── 主流程 ─────────────────────────────────────────────────────
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["all", "script", "cast", "frames", "video", "voice", "assemble"])
+    ap.add_argument("stage", choices=["all", "script", "cast", "frames", "video", "voice", "assemble", "post"])
     ap.add_argument("--slug", required=True)
     ap.add_argument("--ep", type=int, required=True)
     ap.add_argument("--secs", type=int, default=60)
@@ -516,7 +537,7 @@ def main(argv=None):
     t0 = time.time()
     rep_name = f"ep{a.ep:02d}-report.json"
     report = read_json(st.get(rep_name)) if st.has(rep_name) else {}
-    stages = ["script", "cast", "frames", "video", "voice", "assemble"] if a.stage == "all" else [a.stage]
+    stages = {"all": ["script", "cast", "frames", "video", "voice", "assemble"], "post": ["voice", "assemble"]}.get(a.stage, [a.stage])
     script = stage_script(st, a.slug, a.ep, a.secs, "script" in redo)
     try:
         if "cast" in stages or "frames" in stages:
