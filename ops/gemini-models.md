@@ -1,6 +1,6 @@
 # Gemini API 模型盤點
 
-盤點時間（UTC）：2026-12-08 15:44
+盤點時間（UTC）：2026-12-08 15:58
 
 這把金鑰看得到 **67** 個模型。
 
@@ -98,5 +98,5 @@
 
 ## 其他金鑰
 
-- Anthropic：❌ 未設定
-- 可靈：❌ 未設定（Access Key 無、Secret Key 無）
+- Anthropic：✅ 有效，可用模型：`claude-fable-5-2`、`claude-haiku-5-5`、`claude-sonnet-5-5`、`claude-opus-5-5`、`claude-fable-5-1`、`claude-opus-5`、`claude-sonnet-5`、`claude-fable-5`、`claude-opus-4-8`、`claude-opus-4-7`、`claude-sonnet-4-6`、`claude-opus-4-6`、`claude-opus-4-5-20251101`、`claude-haiku-4-5-20251001`
+- 可靈：✅ 驗證通過
