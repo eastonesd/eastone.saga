@@ -136,11 +136,11 @@ class YouTube:
             print(f"  ⚠ 播放清單建立失敗（不影響上傳）：{e}", flush=True)
             return None
 
-    def upload(self, file: Path, title: str, desc: str, tags: list[str]) -> str:
+    def upload(self, file: Path, title: str, desc: str, tags: list[str], lang: str = "zh-Hant", audio: str = "zh") -> str:
         # 類別：電影與動畫（1）；非兒童專屬；AI 生成（變造或合成內容）；不含付費宣傳
         meta = {
             "snippet": {"title": title, "description": desc, "tags": tags, "categoryId": "1",
-                        "defaultLanguage": "zh-Hant", "defaultAudioLanguage": "zh"},
+                        "defaultLanguage": lang, "defaultAudioLanguage": audio},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
                        "containsSyntheticMedia": True},
             "paidProductPlacementDetails": {"hasPaidProductPlacement": False},

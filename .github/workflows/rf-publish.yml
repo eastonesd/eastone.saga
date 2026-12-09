@@ -1,0 +1,39 @@
+name: 仿真人英語版上架
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ops/rf-publish.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rf-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 上架
+        run: python -m saga.rf_publish 2>&1 | tee pub.log; exit ${PIPESTATUS[0]}
+      - name: 記錄
+        if: always()
+        run: |
+          mkdir -p ops && cp pub.log ops/rf-publish.log || true
+          git config user.name "saga-bot"; git config user.email "saga-bot@users.noreply.github.com"
+          git add -f ops/rf-publish.log series/*/en/published.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -qm "仿真人英語版上架紀錄 [skip ci]" && git pull -q --rebase && git push -q)
