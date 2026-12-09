@@ -535,14 +535,17 @@ MEDIA = "https://saga-media.eastone-sd.workers.dev"
 
 
 def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> dict:
+    """可靈對嘴：多鏡並行（試用包並發 5，保留 1 個給其他任務）"""
+    from concurrent.futures import ThreadPoolExecutor
     report = {}
     names = script.get("characters", {})
-    for s in script["shots"]:
+
+    def one(s):
         out_name = f"ep{ep:02d}-{s['id']}-ls.mp4"
         if s["id"] in redo or "lipsync" in redo:
             st.drop(out_name)
         if st.has(out_name):
-            continue
+            return
         plan = shot_plan(st, ep, s)
         speakers = []
         for x in (plan or {}).get("lines", []):
@@ -550,7 +553,7 @@ def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> di
             if sp in s.get("characters", []) and sp not in speakers:
                 speakers.append(sp)
         if not plan or not plan["vid"] or not speakers or plan["length"] < 2.2:
-            continue
+            return
         stamp = int(time.time())
         cur = st.dir / f"ep{ep:02d}-{s['id']}-ls0-{stamp}.mp4"
         prep_clip(plan, cur, 720, 1280)
@@ -570,7 +573,7 @@ def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> di
                     content = [{"type": "text", "text": f"Reference photo of {names.get(sp, {}).get('en_name', sp)}:"},
                                img_block(cast[sp], 512)]
                     for i, f in enumerate(faces):
-                        fp = st.dir / f"face{i}.jpg"
+                        fp = st.dir / f"face-{s['id']}-{i}.jpg"
                         fp.write_bytes(requests.get(f["face_image"], timeout=60).content)
                         content += [{"type": "text", "text": f"Face {i}:"}, img_block(fp, 256)]
                     content.append({"type": "text", "text": 'Which face is the same person as the reference? Answer ONLY JSON {"face": <index>}.'})
@@ -607,6 +610,9 @@ def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> di
         except Exception as e:
             report[s["id"]] = {"error": str(e)[:200], "units": round(units, 2)}
             log(f"   ✗ {s['id']} 對嘴失敗，沿用原片：{e}")
+
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, script["shots"]))
     return report
 
 
