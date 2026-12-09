@@ -253,6 +253,7 @@ Rules:
 - Each shot shows at most 2 named characters. Crowds are allowed as unnamed background.
 - "frame": a vivid, concrete description of the FIRST FRAME as a photograph (who, where, pose, expression, wardrobe as in the bible, lighting, framing for a 9:16 phone screen). English. No dialogue in it. Never describe gore; imply violence.
 - "motion": what moves during the take (one simple action + camera behaviour, e.g. "slow push-in; he lifts his eyes and smirks"). If someone speaks, say "<name> speaks" so the mouth moves.
+- Any shot where a named character speaks on screen must frame that speaker's face large and clear (medium shot or closer, facing camera at least three-quarter), so lip sync works.
 - "lines": spoken lines in this shot, each ≤ 14 words, with "speaker" = character id or "narrator", and "delivery" = a short acting direction in English (e.g. "low, ice-cold, slow"). Total spoken time must fit inside the shot (≈2.6 words per second).
 - Use English names: give every character an "en_name" (keep the Chinese surname, e.g. "Chen Feng").
 - Return ONLY JSON:
@@ -397,10 +398,15 @@ def stage_video(st: Store, ep: int, script: dict, redo: set) -> dict:
         frame = st.get(f"ep{ep:02d}-{s['id']}.png")
         jpg = frame.with_suffix(".k.jpg")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(frame), "-q:v", "2", str(jpg)], check=True)
-        speak = any(l["speaker"] != "narrator" for l in s.get("lines", []))
+        names = script.get("characters", {})
+        talkers = {l["speaker"] for l in s.get("lines", []) if l["speaker"] in s.get("characters", [])}
+        quiet = [c for c in s.get("characters", []) if c not in talkers]
+        nm = lambda c: names.get(c, {}).get("en_name", c)
+        mouth = (f" Only {' and '.join(map(nm, talkers))} talks." if talkers else " Nobody talks; all mouths stay closed.")
+        if talkers and quiet:
+            mouth += f" {' and '.join(map(nm, quiet))} keeps the mouth closed and just listens."
         prompt = (f"{s['motion']}. Realistic live-action footage, natural subtle human motion, stable identity, "
-                  f"no new people entering, no text." + (" The speaking character's lips move naturally." if speak else
-                                                         " Mouths closed, no talking."))
+                  f"no new people entering, no text.{mouth}")
         secs = max(3, min(15, int(s["secs"])))
         j = kling("POST", "/image-to-video/kling-3.0", json={
             "contents": [{"type": "prompt", "text": prompt},
@@ -582,12 +588,12 @@ def stage_lipsync(st: Store, ep: int, script: dict, cast: dict, redo: set) -> di
                                      "sound_insert_time": 0, "sound_volume": 1, "original_audio_volume": 0}]})
                 tid = j["data"]["task_id"]
                 log(f"▶ 對嘴 {s['id']}（{sp}）送出")
-                for _ in range(120):
+                for _ in range(300):
                     time.sleep(10)
                     d = kling("GET", f"/v1/videos/advanced-lip-sync/{tid}")["data"]
                     if d["task_status"] in ("succeed", "succeeded", "failed"):
                         break
-                if d["task_status"] == "failed":
+                if d["task_status"] not in ("succeed", "succeeded"):
                     raise RuntimeError(d.get("task_status_msg", "失敗"))
                 units += float(d.get("final_unit_deduction") or 0)
                 nxt = st.dir / f"ep{ep:02d}-{s['id']}-ls{k + 1}-{stamp}.mp4"
