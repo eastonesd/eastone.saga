@@ -574,7 +574,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt 
 // ── 總覽：片廠首頁（115/12/10，主人選定的設計稿） ─────────
 const fmtAt = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 async function renderHome() {
-  view.innerHTML = `<h1>片廠總覽</h1><p class="home-sub">葉里克先生，三條產線今天的狀況。</p>
+  view.innerHTML = `<h1>工坊總覽</h1><p class="home-sub">葉里克先生，三條產線今天的狀況。</p>
     <section class="line-card" aria-label="短劇線"><div class="hd"><b>短劇線</b><small>SAGA</small></div><div class="skeleton"></div></section>
     <section class="line-card" aria-label="商品線"><div class="hd"><b>商品線</b><small>DPF</small><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
       <p class="note">DPF 目前在電腦上用 Docker 跑，還沒接上雲端。接上之後，這裡會顯示待審核商品和本月營收。</p>
