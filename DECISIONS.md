@@ -35,7 +35,8 @@
 
 **目標架構（與 SAGA 同一套）**
 - 資料：商品、版本、審核狀態、AI 用量 → Supabase（與亞瑟同專案，RLS 只有主人看得到）
-- 生產：AI 產內容、轉 PDF → GitHub Actions 排程／手動觸發（Chromium 轉檔在 Actions 內跑）
+- 排程：一律由 Supabase pg_cron 當鬧鐘（115/12/11 主人：GitHub 排程不可靠）。輕的 AI 工作（寫文案、評分）直接在 Supabase 函式跑；重的（Chromium 轉 PDF、影片）由 pg_cron 用 workflow_dispatch 立即叫 GitHub Actions 執行，不再用 GitHub 的 schedule
+- 生產：AI 產內容、轉 PDF → 依上面的分工
 - 審核：東石工坊 App「商品」分頁：待審核清單、一鍵核准／退回、本月營收
 - 販售：不自架商店，改用數位商品代售平台收款（平台抽成、無月費）；上架用平台後台或其 API
 - 檔案：成品 PDF 存 Supabase Storage（私有），核准後才上架
