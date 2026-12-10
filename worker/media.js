@@ -3,7 +3,7 @@
 // iPhone／iPad 的 Safari 因此拒絕在 <video> 裡播放（電腦版 Chrome 會自己猜格式所以正常）。
 // 這裡把同一個檔案轉送出去，但改成正確的 video/mp4、inline，並保留 Range（iOS 播放必須支援分段讀取）。
 // 網址格式：https://<worker>/<tag>/<檔名>，例如 /s5/s5-ep01.mp4
-const REPO = "eastonesd/eastone.saga";
+const REPO = "eastonesd/studio";
 const TYPES = { mp4: "video/mp4", jpg: "image/jpeg" };
 
 export default {

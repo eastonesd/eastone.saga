@@ -17,8 +17,8 @@ const store = {
 };
 const cfg = {
   get repo() {
-    const r = store.get("repo", "eastonesd/eastone.saga");
-    return r === "eastonesd/saga.ai" ? "eastonesd/eastone.saga" : r; // repo 已改名
+    const r = store.get("repo", "eastonesd/studio");
+    return ["eastonesd/saga.ai", "eastonesd/eastone.saga", "eastonesd/eastone.studio"].includes(r) ? "eastonesd/studio" : r; // repo 已改名（115/12/11 → studio）
   },
   get token() { return store.get("token"); },
 };
@@ -610,7 +610,7 @@ async function renderHome() {
 }
 
 // ── 分潤線（東石電商 eastone.ecommerce，公開 repo 的儀表板資料，唯讀） ──
-const EC_RAW = "https://raw.githubusercontent.com/eastonesd/eastone.ecommerce/main/dashboard/data/";
+const EC_RAW = "https://raw.githubusercontent.com/eastonesd/ec/main/dashboard/data/";
 async function renderEcCard() {
   const get = (f) => fetch(EC_RAW + f, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
   const [meta, posts] = await Promise.all([get("meta.json"), get("posts.json").catch(() => [])]);
@@ -624,14 +624,14 @@ async function renderEcCard() {
     <div class="mini-grid"><div class="mini"><small>本月發文</small><b>${mine.length} 篇・${n(views)} 觀看</b></div>
       <div class="mini"><small>累計分潤</small><b>NT$ ${n(meta.total_commission)}</b></div></div>
     <div class="row"><span>累計 ${n(meta.total_posts)} 篇・${n(meta.total_orders)} 筆訂單</span><span>${last ? ago(last) + "發文" : "尚未發文"}</span></div>
-    <div class="acts"><a href="https://eastonesd.github.io/eastone.ecommerce/" target="_blank" rel="noopener">打開電商儀表板</a></div>`;
+    <div class="acts"><a href="https://eastonesd.github.io/ec/" target="_blank" rel="noopener">打開電商儀表板</a></div>`;
 }
 
 // ── 商品線（DPF） ─────────────────────────────────────────
 function renderShop() {
   view.innerHTML = `<h1>商品線</h1><p class="home-sub">東石數位 DPF：AI 數位商品工廠。</p>
     <section class="line-card"><div class="hd"><b>目前狀態</b><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
-      <p class="note">DPF 的管理後台、商品、WooCommerce 商店都在電腦上用 Docker 跑（在 eastone.saga 的 dpf 資料夾，雙擊 START.bat 啟動）。
+      <p class="note">DPF 的管理後台、商品、WooCommerce 商店都在電腦上用 Docker 跑（在 studio 的 dpf 資料夾，雙擊 START.bat 啟動）。
       等它接上雲端，這一頁會改成：待審核商品、一鍵核准、本月營收。</p>
       <div class="acts"><a href="https://github.com/${cfg.repo}/tree/main/dpf" target="_blank" rel="noopener">看 DPF 的說明</a></div></section>`;
 }
@@ -665,7 +665,7 @@ function renderSettings() {
   view.innerHTML = `
     ${first ? `<img class="setup-logo" src="icons/logo-640.jpg" alt="SAGA.ai">
       <h1>連上您的短劇工廠</h1>
-      <p class="lede">這個 App 透過 GitHub 遙控 SAGA 短劇工廠（eastone.saga）。只需要貼一次金鑰，它只會存在這台裝置上。</p>` :
+      <p class="lede">這個 App 透過 GitHub 遙控 SAGA 短劇工廠（studio）。只需要貼一次金鑰，它只會存在這台裝置上。</p>` :
       `<h1>設定</h1>`}
     <form id="cfg">
       <div class="field">
@@ -681,7 +681,7 @@ function renderSettings() {
     <h2>如何取得金鑰</h2>
     <ol class="steps">
       <li>開啟 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 建立 fine-grained token</a></li>
-      <li><b>Repository access</b> 選 Only select repositories → <b>eastone.saga</b></li>
+      <li><b>Repository access</b> 選 Only select repositories → <b>studio</b></li>
       <li><b>Permissions</b>：Issues 設為 Read and write；Contents、Actions 設為 Read-only</li>
       <li>產生後複製，貼到上面</li>
     </ol>
