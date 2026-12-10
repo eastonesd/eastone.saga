@@ -115,6 +115,7 @@ async function route() {
   const hash = location.hash || (cfg.token ? "#/home" : "#/settings");
   const [, page, arg] = hash.split("/");
   const tab = page === "s" ? "series" : page === "new" ? "series" : page || "home";
+  document.body.dataset.page = page || "home";
   document.querySelectorAll(".tabs a").forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -128,6 +129,7 @@ async function route() {
     if (page === "home" || !page) await renderHome();
     else if (page === "shop") renderShop();
     else if (page === "promo") await renderPromo();
+    else if (page === "ec") await renderEc(arg || "perf");
     else if (page === "new") renderNew();
     else if (page === "s") await renderSeries(Number(arg));
     else if (page === "settings") renderSettings();
@@ -575,15 +577,19 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt 
 const fmtAt = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 async function renderHome() {
   view.innerHTML = `<h1>工坊總覽</h1><p class="home-sub">葉里克先生，三條產線今天的狀況。</p>
-    <section class="line-card" aria-label="短劇線"><div class="hd"><b>短劇線</b><small>SAGA</small></div><div class="skeleton"></div></section>
+    <section class="line-card todo" id="todo" aria-label="今日待辦"><div class="hd"><b>今日待辦</b><span class="tag" id="todoN">…</span></div><div class="todo-list"><p class="note">檢查中…</p></div></section>
+    <div class="home-grid">
+    <section class="line-card ec-wide" id="ecCard" aria-label="分潤線"><div class="hd"><b>分潤線</b><small>EC</small></div><div class="skeleton"></div></section>
+    <section class="line-card saga" aria-label="短劇線"><div class="hd"><b>短劇線</b><small>SAGA</small></div><div class="skeleton"></div></section>
+    <div class="home-col">
     <section class="line-card" aria-label="商品線"><div class="hd"><b>商品線</b><small>DPF</small><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
-      <p class="note">DPF 目前在電腦上用 Docker 跑，還沒接上雲端。接上之後，這裡會顯示待審核商品和本月營收。</p>
+      <p class="note">DPF 正在改寫成免費雲端版。接上之後，這裡會顯示待審核商品和本月營收。</p>
       <div class="acts"><a href="#/shop">查看商品線</a></div></section>
-    <section class="line-card" id="ecCard" aria-label="分潤線"><div class="hd"><b>分潤線</b><small>EC</small></div><div class="skeleton"></div></section>
     <div class="mini-grid"><div class="mini"><small>YouTube 總觀看</small><b id="ytViews">—</b></div>
-      <div class="mini"><small>下一個排程</small><b id="nextSch">—</b></div></div>`;
-  const card = $(".line-card");
-  renderEcCard().catch(() => { $("#ecCard").innerHTML = `<div class="hd"><b>分潤線</b><small>EC</small></div><p class="note">暫時讀不到東石電商的資料。</p>`; });
+      <div class="mini"><small>下一個排程</small><b id="nextSch">—</b></div></div>
+    </div></div>`;
+  const card = $(".line-card.saga");
+  renderEcCard().catch(() => { $("#ecCard").innerHTML = `<div class="hd"><b>分潤線</b><small>EC</small></div><p class="note">暫時讀不到東石電商的資料。</p>`; setTodo([]); });
   const [issues, money, sched] = await Promise.all([
     gh("/repos/{repo}/issues?labels=%E6%96%B0%E5%8A%87&state=open&per_page=10").then((a) => a.filter((i) => !i.pull_request)).catch(() => []),
     getJSON("stats/monetization.json").catch(() => null),
@@ -609,22 +615,104 @@ async function renderHome() {
     <div class="acts"><a class="go" href="#/s/${cur.number}">繼續製作</a><a href="#/new">丟新靈感</a></div>`;
 }
 
-// ── 分潤線（東石電商 eastone.ecommerce，公開 repo 的儀表板資料，唯讀） ──
+// ── 分潤線（東石電商 eastonesd/ec，公開 repo 的儀表板資料，唯讀；115/12/11 整頁搬進工坊） ──
 const EC_RAW = "https://raw.githubusercontent.com/eastonesd/ec/main/dashboard/data/";
+const ecGet = (f) => fetch(EC_RAW + f, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+const nf = (v) => Number(v || 0).toLocaleString("zh-TW");
+const roc = (iso) => { const d = new Date(iso); return `${d.getFullYear() - 1911}.${d.getMonth() + 1}.${d.getDate()}`; };
+const PATROL_NOTE = {
+  not_approved: "Meta 還沒核准「關鍵字搜尋」權限，目前只搜得到自己的貼文。",
+  no_permission: "權杖沒有「關鍵字搜尋」權限，要到授權頁重新授權一次。",
+  no_results: "最近 48 小時沒有搜到相關的新貼文，明天再巡。",
+};
+const PATROL_LABEL = { not_approved: "待核准", no_permission: "沒有權限", no_results: "正常", ok: "正常" };
+const REPLY_NOTE = { no_permission: "權杖缺少「讀取留言」權限，要重新授權", no_ai: "沒有設定 AI 金鑰，自動回覆暫停" };
+const EC_AUTH = "https://eastonesd.github.io/ec/token.html";
+
+function setTodo(items) {
+  const box = $("#todo"); if (!box) return;
+  $("#todoN").textContent = items.length;
+  $(".todo-list", box).innerHTML = items.length
+    ? items.map((t) => `<a class="todo-item" href="${t.href}"${/^https?:/.test(t.href) ? ' target="_blank" rel="noopener"' : ""}><i class="${t.warn ? "warn" : ""}"></i><span>${esc(t.text)}</span><em>${t.go || "處理"} ›</em></a>`).join("")
+    : `<p class="note">目前沒有要您處理的事。</p>`;
+}
+
 async function renderEcCard() {
-  const get = (f) => fetch(EC_RAW + f, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
-  const [meta, posts] = await Promise.all([get("meta.json"), get("posts.json").catch(() => [])]);
-  const ym = new Date().toISOString().slice(0, 7);
-  const mine = (posts || []).filter((x) => String(x.posted_at || "").startsWith(ym));
-  const views = mine.reduce((a, x) => a + (Number(x.metrics?.views) || 0), 0);
+  const [meta, posts, patrol, engage, drafts] = await Promise.all([ecGet("meta.json"), ecGet("posts.json").catch(() => []),
+    ecGet("patrol.json").catch(() => null), ecGet("engage.json").catch(() => null), ecGet("drafts.json").catch(() => [])]);
   const last = (posts || []).map((x) => x.posted_at).filter(Boolean).sort().pop();
   const idle = !last || Date.now() - new Date(last) > 7 * 864e5;
-  const n = (v) => Number(v || 0).toLocaleString("zh-TW");
+  const recent = [...(posts || [])].sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at))).slice(0, 6);
   $("#ecCard").innerHTML = `<div class="hd"><b>分潤線</b><small>EC</small><span class="tag"${idle ? ' style="background:#2E2E2E;color:#8A8A8A"' : ""}>${idle ? "暫停中" : "運作中"}</span></div>
-    <div class="mini-grid"><div class="mini"><small>本月發文</small><b>${mine.length} 篇・${n(views)} 觀看</b></div>
-      <div class="mini"><small>累計分潤</small><b>NT$ ${n(meta.total_commission)}</b></div></div>
-    <div class="row"><span>累計 ${n(meta.total_posts)} 篇・${n(meta.total_orders)} 筆訂單</span><span>${last ? ago(last) + "發文" : "尚未發文"}</span></div>
-    <div class="acts"><a href="https://eastonesd.github.io/ec/" target="_blank" rel="noopener">打開電商儀表板</a></div>`;
+    <div class="kpis"><div><b>${nf(meta.total_posts)}</b><small>貼文</small></div><div><b>${nf((drafts || []).length)}</b><small>草稿</small></div>
+      <div><b>${nf(meta.total_orders)}</b><small>訂單</small></div><div><b>NT$${nf(meta.total_commission)}</b><small>分潤</small></div></div>
+    <table class="ec-table wide-only"><tr><th>商品</th><th>日期</th><th class="r">瀏覽</th><th class="r">預估分潤</th></tr>
+      ${recent.map((p) => `<tr><td>${esc(p.name.slice(0, 18))}</td><td class="m">${roc(p.posted_at)}</td><td class="r m">${nf(p.metrics?.views)}</td><td class="r">${p.expected_commission ? Number(p.expected_commission).toFixed(1) : "—"}</td></tr>`).join("")}</table>
+    <div class="row"><span>${last ? ago(last) + "發文" : "尚未發文"}</span><span>更新 ${fmtAt(meta.updated_at)}</span></div>
+    <div class="acts"><a class="go" href="#/ec">打開分潤線</a></div>`;
+  const todo = [];
+  if (patrol && patrol.status && patrol.status !== "ok" && patrol.status !== "no_results")
+    todo.push({ text: `分潤線｜巡邏${PATROL_LABEL[patrol.status] || patrol.status}，${patrol.status === "no_permission" ? "要重新授權" : "等 Meta 核准"}`, href: "#/ec/patrol", warn: true });
+  if (engage?.status?.replies && engage.status.replies !== "ok")
+    todo.push({ text: `分潤線｜自動回覆：${REPLY_NOTE[engage.status.replies] || engage.status.replies}`, href: "#/ec/reply", warn: true });
+  if ((drafts || []).length) todo.push({ text: `分潤線｜${drafts.length} 則草稿待發布`, href: "#/ec/drafts", go: "發布" });
+  if (idle) todo.push({ text: "分潤線｜超過 7 天沒有發文", href: "#/ec" });
+  setTodo(todo);
+}
+
+async function renderEc(sub) {
+  const SEGS = [["perf", "成效"], ["drafts", "草稿"], ["pick", "選品"], ["patrol", "巡邏"], ["reply", "回覆"]];
+  if (!SEGS.some((x) => x[0] === sub)) sub = "perf";
+  view.innerHTML = `<h1>分潤線</h1><p class="home-sub">東石電商：蝦皮分潤 × Threads。</p><div class="skeleton"></div>`;
+  const [meta, posts, convs, cands, drafts, patrol, engage] = await Promise.all(["meta", "posts", "conversions", "candidates", "drafts", "patrol", "engage"]
+    .map((f) => ecGet(f + ".json").catch(() => null)));
+  if (!meta) { view.innerHTML = `<h1>分潤線</h1><p class="home-sub">暫時讀不到東石電商的資料，稍後再試。</p>`; return; }
+  const P = posts || [], D = drafts || [], C = convs || [];
+  const chip = (ok, t) => `<span class="chip ${ok ? "ok" : "warn"}">${esc(t)}</span>`;
+  const pst = patrol?.status, rst = engage?.status?.replies;
+  const body = {
+    perf: () => {
+      const rows = [...P].sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at)));
+      return rows.length ? `<div class="ec-list">${rows.map((p, i) => `<details class="ec-row"><summary><div class="t"><b>${esc(p.name)}</b><small>${esc(p.keyword || "")}・NT$${nf(p.price)}・${roc(p.posted_at)}${p.expected_commission ? `・預估 NT$${Number(p.expected_commission).toFixed(1)}` : ""}</small></div>
+          <div class="v"><b>${nf(p.metrics?.views)}</b><small>瀏覽</small></div></summary>
+          <div class="ec-more"><span>讚 ${nf(p.metrics?.likes)}</span><span>回覆 ${nf(p.metrics?.replies)}</span><span>轉發 ${nf(p.metrics?.reposts)}</span><span>引用 ${nf(p.metrics?.quotes)}</span>
+          ${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">開啟 Threads 原文 ›</a>` : ""}</div></details>`).join("")}</div>`
+        : `<p class="note">還沒有貼文。</p>`;
+    },
+    drafts: () => D.length ? D.map((d, i) => `<section class="line-card"><div class="hd"><b>${esc(d.name)}</b><span class="tag">${esc(d.keyword || "")}</span></div>
+        <pre class="ec-pre">${esc(d.text)}</pre>${d.reply ? `<small class="lbl">留言區連結</small><pre class="ec-pre">${esc(d.reply)}</pre>` : ""}
+        <div class="acts"><a class="go" href="#" data-copy="${i}">複製全文</a>${d.reply ? `<a href="#" data-copy-r="${i}">複製留言</a>` : ""}</div></section>`).join("")
+      : `<p class="note">目前沒有待發布的草稿。發布模式是 ${esc(meta.modes?.threads || "—")}，機器人會自己發文。</p>`,
+    pick: () => { const top = cands?.top || [];
+      return top.length ? `<div class="ec-list">${top.map((c) => `<div class="ec-row flat"><div class="t"><b>${esc(c.name)}</b><small>${esc(c.keyword || "")}・NT$${nf(c.price)}・⭐${c.rating ?? "—"}・已售 ${nf(c.sales)}・分潤 ${Math.round((c.commission_rate || 0) * 100)}%</small></div>
+        ${c.link ? `<a class="v" href="${esc(c.link)}" target="_blank" rel="noopener">看 ›</a>` : ""}</div>`).join("")}</div><p class="note">候選池 ${nf(cands.pool_size)} 件，更新 ${fmtAt(cands.updated_at)}</p>`
+        : `<p class="note">候選池是空的。</p>`; },
+    patrol: () => { const items = patrol?.items || [];
+      return `<section class="line-card"><div class="hd"><b>巡邏狀態</b>${chip(!PATROL_NOTE[pst] || pst === "no_results", PATROL_LABEL[pst] || pst || "未知")}</div>
+        <p class="note">${esc(PATROL_NOTE[pst] || "機器人每天巡一次相關關鍵字，挑出值得回的貼文並擬好留言；它不會自己去別人那裡留言。")}</p>
+        <div class="row"><span>關鍵字：${esc((patrol?.keywords || []).join("、") || "—")}</span><span>${patrol ? fmtAt(patrol.updated_at) : ""}</span></div>
+        ${pst === "no_permission" ? `<div class="acts"><a class="go" href="${EC_AUTH}" target="_blank" rel="noopener">前往重新授權</a></div>` : ""}</section>
+        ${items.map((it, i) => `<section class="line-card"><div class="hd"><b>@${esc(it.username)}</b><span class="tag">${esc(it.keyword)}</span></div>
+          <small class="lbl">對方的貼文</small><pre class="ec-pre">${esc(it.text)}</pre><small class="lbl">建議留言</small><pre class="ec-pre">${esc(it.draft)}</pre>
+          <div class="acts"><a class="go" href="#" data-patrol="${i}">複製並開啟貼文</a></div></section>`).join("")}`; },
+    reply: () => { const log = (engage?.log || []).filter((l) => l.status === "replied" || l.status === "draft").slice(-30).reverse();
+      return `<p class="note">${esc(REPLY_NOTE[rst] || "自己貼文底下的留言，機器人會自動回覆。")}</p>` + (log.length ? `<div class="ec-list">${log.map((l) => `<div class="ec-row flat col"><small>${fmtAt(l.at)}・${esc((l.post_name || "").slice(0, 16))}${l.status === "draft" ? "・草稿" : ""}</small>
+        <div>@${esc(l.username)}：${esc(l.comment)}</div><div class="gold">↳ ${esc(l.reply)}</div></div>`).join("")}</div>` : `<p class="note">還沒有需要回覆的留言。</p>`); },
+  };
+  const comm = C.reduce((a, c) => a + (Number(c.commission) || 0), 0) || meta.total_commission;
+  view.innerHTML = `<div class="ec-head"><h1>分潤線</h1><span class="m">更新 ${fmtAt(meta.updated_at)}</span></div>
+    <div class="kpis card"><div><b>${nf(meta.total_posts)}</b><small>貼文</small></div><div><b>${nf(D.length)}</b><small>草稿</small></div>
+      <div><b>${nf(C.length || meta.total_orders)}</b><small>訂單</small></div><div><b>NT$${nf(comm)}</b><small>分潤</small></div></div>
+    <div class="chips">${chip(meta.modes?.threads === "api", "Threads " + (meta.modes?.threads === "api" ? "正常" : (meta.modes?.threads || "—")))}
+      ${chip(!rst || rst === "ok", "自動回覆 " + (!rst || rst === "ok" ? "正常" : (REPLY_NOTE[rst] ? "異常" : rst)))}
+      ${chip(!PATROL_NOTE[pst] || pst === "no_results", "巡邏 " + (PATROL_LABEL[pst] || "正常"))}</div>
+    <nav class="seg" aria-label="分潤線分頁">${SEGS.map(([k, t]) => `<a href="#/ec/${k}"${k === sub ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+    <div class="ec-body">${body[sub]()}</div>`;
+  const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); toast(msg); } catch { toast("複製失敗，請長按文字自行複製"); } };
+  view.querySelectorAll("[data-copy]").forEach((a) => a.onclick = (e) => { e.preventDefault(); copy(D[a.dataset.copy].text, "已複製全文，到 Threads 貼上即可"); });
+  view.querySelectorAll("[data-copy-r]").forEach((a) => a.onclick = (e) => { e.preventDefault(); copy(D[a.dataset.copyR].reply, "已複製留言"); });
+  view.querySelectorAll("[data-patrol]").forEach((a) => a.onclick = async (e) => { e.preventDefault(); const it = patrol.items[a.dataset.patrol];
+    await copy(it.draft, "已複製建議留言"); if (it.permalink) window.open(it.permalink, "_blank", "noopener"); });
 }
 
 // ── 商品線（DPF） ─────────────────────────────────────────
