@@ -4,6 +4,9 @@
 
 **用手機丟一句靈感，自動生產整部 AI 直式短劇。全程免費。**
 
+> **東石影音（EASTONE STUDIO）**：本 repo 同時收納兩條內容產線——
+> `SAGA` AI 短劇（本頁以下內容），以及 `dpf/` 東石數位 DPF（AI 數位商品工廠，115/12/10 從 eastone.dpf 整併進來，保留完整歷史；說明見 [dpf/README.md](dpf/README.md)）。
+
 ```
 手機開 Issue（靈感）
    │  GitHub Actions ─ Gemini 免費 API

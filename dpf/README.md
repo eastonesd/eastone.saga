@@ -1,5 +1,7 @@
 # AIDPF — AI 數位商品工廠
 
+> 115/12/10 起併入東石影音（eastone.saga）的 `dpf/` 資料夾；原 eastone.dpf 專案不再更新。
+
 繁體中文優先的 AI 數位商品生產與銷售系統。AI 負責加速內容生產，商品品質、定價與上架決定都由管理者人工審核。
 
 目前進度：**Phase 4 行銷與營運**（待驗收）。技術選型與架構見 [Phase 0 技術可行性評估報告](https://claude.ai/artifact/U2oZgbZQZsREJP7aeARMgq)。
@@ -29,8 +31,8 @@
 
 ```bash
 # 1. 取得程式碼
-git clone https://github.com/eastonesd/aidpf.git
-cd aidpf
+git clone https://github.com/eastonesd/eastone.saga.git
+cd eastone.saga/dpf
 
 # 2. 建立設定檔，把每個「請改成…」換成真實值
 cp .env.example .env
