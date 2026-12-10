@@ -1,0 +1,123 @@
+# AIDPF 本機開發環境（Phase 1）
+# 啟動：docker compose up -d --build
+# 所有對外連接埠只綁在 127.0.0.1，區網其他電腦無法存取。
+
+name: aidpf
+
+services:
+  # ── 整合服務（管理後台 + API）──────────────────────────────
+  app:
+    build: ./app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-aidpf}:${POSTGRES_PASSWORD:?請在 .env 設定 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aidpf}
+      WORDPRESS_INTERNAL_URL: http://wordpress
+      CONVERTER_URL: http://converter:3001
+      FILES_DIR: /data/files
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - app-files:/data/files   # 產出的 PDF，只能登入後台下載
+      # 讀取商店 API 金鑰、把商品檔案放進 WooCommerce 受保護的下載資料夾
+      - wordpress-data:/wp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aidpf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?請在 .env 設定 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-aidpf}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── 轉檔服務（Chromium + 繁體中文字型）─────────────────────
+  converter:
+    build: ./converter
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # ── WordPress 商店 ─────────────────────────────────────────
+  wordpress:
+    image: wordpress:php8.3-apache   # 綠界官方外掛需要 PHP 8.2 以上
+    restart: unless-stopped
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?請在 .env 設定 WP_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+    ports:
+      - "127.0.0.1:${WP_PORT:-8080}:80"
+    volumes:
+      - wordpress-data:/var/www/html
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${WP_DB_NAME:-wordpress}
+      MARIADB_USER: ${WP_DB_USER:-wordpress}
+      MARIADB_PASSWORD: ${WP_DB_PASSWORD:?請在 .env 設定 WP_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?請在 .env 設定 MARIADB_ROOT_PASSWORD}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── 一次性設定：安裝 WordPress、WooCommerce、綠界外掛 ───────
+  # 執行：docker compose run --rm wp-setup
+  wp-setup:
+    image: wordpress:cli-php8.3
+    profiles: ["setup"]
+    user: "33:33"
+    env_file: .env
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?請在 .env 設定 WP_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+    volumes:
+      - wordpress-data:/var/www/html
+      - ./wordpress/setup.sh:/setup.sh:ro
+      - ./wordpress/aidpf-setup.php:/aidpf-setup.php:ro
+    # 先去掉 Windows 換行（CRLF）再執行：用 GitHub Desktop 在 Windows clone 時，.sh 可能被轉成 CRLF，
+    # sh 會把 "set -eu\r" 當成非法選項而失敗
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /setup.sh > /tmp/setup.sh && exec sh /tmp/setup.sh"]
+    depends_on:
+      wordpress:
+        condition: service_started
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  app-files:
+  postgres-data:
+  mariadb-data:
+  wordpress-data:

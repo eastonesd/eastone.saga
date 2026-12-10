@@ -1,0 +1,16 @@
+# 密鑰與本機設定
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# 系統檔
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
