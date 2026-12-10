@@ -574,14 +574,16 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt 
 // ── 總覽：片廠首頁（115/12/10，主人選定的設計稿） ─────────
 const fmtAt = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 async function renderHome() {
-  view.innerHTML = `<h1>片廠總覽</h1><p class="home-sub">葉里克先生，兩條產線今天的狀況。</p>
+  view.innerHTML = `<h1>片廠總覽</h1><p class="home-sub">葉里克先生，三條產線今天的狀況。</p>
     <section class="line-card" aria-label="短劇線"><div class="hd"><b>短劇線</b><small>SAGA</small></div><div class="skeleton"></div></section>
     <section class="line-card" aria-label="商品線"><div class="hd"><b>商品線</b><small>DPF</small><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
       <p class="note">DPF 目前在電腦上用 Docker 跑，還沒接上雲端。接上之後，這裡會顯示待審核商品和本月營收。</p>
       <div class="acts"><a href="#/shop">查看商品線</a></div></section>
+    <section class="line-card" id="ecCard" aria-label="分潤線"><div class="hd"><b>分潤線</b><small>EC</small></div><div class="skeleton"></div></section>
     <div class="mini-grid"><div class="mini"><small>YouTube 總觀看</small><b id="ytViews">—</b></div>
       <div class="mini"><small>下一個排程</small><b id="nextSch">—</b></div></div>`;
   const card = $(".line-card");
+  renderEcCard().catch(() => { $("#ecCard").innerHTML = `<div class="hd"><b>分潤線</b><small>EC</small></div><p class="note">暫時讀不到東石電商的資料。</p>`; });
   const [issues, money, sched] = await Promise.all([
     gh("/repos/{repo}/issues?labels=%E6%96%B0%E5%8A%87&state=open&per_page=10").then((a) => a.filter((i) => !i.pull_request)).catch(() => []),
     getJSON("stats/monetization.json").catch(() => null),
@@ -605,6 +607,24 @@ async function renderHome() {
     <div class="bar"><i style="width:${Math.min(100, (done / total) * 100)}%"></i></div>
     <div class="row"><span>已完成 ${done} ／ ${total} 集</span><span>${ago(cur.updated_at)}更新</span></div>
     <div class="acts"><a class="go" href="#/s/${cur.number}">繼續製作</a><a href="#/new">丟新靈感</a></div>`;
+}
+
+// ── 分潤線（東石電商 eastone.ecommerce，公開 repo 的儀表板資料，唯讀） ──
+const EC_RAW = "https://raw.githubusercontent.com/eastonesd/eastone.ecommerce/main/dashboard/data/";
+async function renderEcCard() {
+  const get = (f) => fetch(EC_RAW + f, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  const [meta, posts] = await Promise.all([get("meta.json"), get("posts.json").catch(() => [])]);
+  const ym = new Date().toISOString().slice(0, 7);
+  const mine = (posts || []).filter((x) => String(x.posted_at || "").startsWith(ym));
+  const views = mine.reduce((a, x) => a + (Number(x.metrics?.views) || 0), 0);
+  const last = (posts || []).map((x) => x.posted_at).filter(Boolean).sort().pop();
+  const idle = !last || Date.now() - new Date(last) > 7 * 864e5;
+  const n = (v) => Number(v || 0).toLocaleString("zh-TW");
+  $("#ecCard").innerHTML = `<div class="hd"><b>分潤線</b><small>EC</small><span class="tag"${idle ? ' style="background:#2E2E2E;color:#8A8A8A"' : ""}>${idle ? "暫停中" : "運作中"}</span></div>
+    <div class="mini-grid"><div class="mini"><small>本月發文</small><b>${mine.length} 篇・${n(views)} 觀看</b></div>
+      <div class="mini"><small>累計分潤</small><b>NT$ ${n(meta.total_commission)}</b></div></div>
+    <div class="row"><span>累計 ${n(meta.total_posts)} 篇・${n(meta.total_orders)} 筆訂單</span><span>${last ? ago(last) + "發文" : "尚未發文"}</span></div>
+    <div class="acts"><a href="https://eastonesd.github.io/eastone.ecommerce/" target="_blank" rel="noopener">打開電商儀表板</a></div>`;
 }
 
 // ── 商品線（DPF） ─────────────────────────────────────────
