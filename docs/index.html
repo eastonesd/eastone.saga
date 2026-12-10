@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/arthur/theme.js?v=6"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>東石影音 STUDIO</title>
 <meta name="description" content="東石影音 STUDIO：AI 短劇（SAGA）與數位商品（DPF）兩條產線。">
 <meta name="theme-color" content="#02030a">
@@ -286,6 +286,14 @@ body { font-weight: 300; }
 .stat-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .stat-table td { padding: 8px 4px; border-bottom: 1px solid #2E2E2E; }
 .stat-table td:last-child { text-align: right; color: #D0B172; }
+
+/* 手機：版面撐滿整個螢幕高度（不信 Safari 回報的高度），內容在 main 裡捲動，分頁列貼底；禁止縮放 */
+html, body { touch-action: manipulation; }
+html.phone, html.phone body { height: var(--H); overflow: hidden; overscroll-behavior: none; }
+html.phone body { position: relative; display: flex; flex-direction: column; min-height: 0; }
+html.phone .top { position: relative; flex: none; }
+html.phone main { flex: 1; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+html.phone .tabs, html.phone .sheet, html.phone .toast { position: absolute; }
 </style>
 </head>
 <body>
@@ -322,6 +330,22 @@ body { font-weight: 300; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+(function(){
+  function fitScreen(){
+    var phone=matchMedia("(pointer: coarse)").matches&&Math.min(screen.width,screen.height)<600, R=document.documentElement;
+    var H=innerHeight>innerWidth?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
+    R.classList.toggle("phone",phone); R.style.setProperty("--H",phone?H+"px":"auto");
+    if(phone) scrollTo(0,0);
+  }
+  fitScreen(); addEventListener("resize",fitScreen); addEventListener("pageshow",fitScreen);
+  addEventListener("orientationchange",function(){setTimeout(fitScreen,300)}); setTimeout(fitScreen,500);
+  // iOS 不理 user-scalable=no，手勢縮放另外擋
+  ["gesturestart","gesturechange"].forEach(function(e){document.addEventListener(e,function(ev){ev.preventDefault()},{passive:false})});
+  document.addEventListener("touchmove",function(ev){if(ev.touches.length>1)ev.preventDefault()},{passive:false});
+  document.addEventListener("focusout",function(){setTimeout(function(){scrollTo(0,0)},50)});
+})();
+</script>
 <script src="app.js"></script>
 </body>
 </html>

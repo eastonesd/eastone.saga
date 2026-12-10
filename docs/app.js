@@ -122,7 +122,7 @@ async function route() {
   $("#tabs").hidden = !cfg.token;
   $("#factory").hidden = !cfg.token;
   if (!cfg.token && page !== "settings") { location.hash = "#/settings"; return; }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); view.scrollTop = 0;
   delete view.dataset.series;
   try {
     if (page === "home" || !page) await renderHome();
