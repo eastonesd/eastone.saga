@@ -1,9 +1,8 @@
 name: 營利進度
 
 # 每天早上更新各平台數據 → stats/monetization.json（A.R.T.H.U.R. 讀這份畫進度條）
+# 台北時間每天 06:41 由 Supabase pg_cron 經 gh-dispatch 觸發（115/12/11 起，不用 GitHub 定時器）
 on:
-  schedule:
-    - cron: "41 22 * * *"   # 台北時間每天 06:41
   workflow_dispatch:
 
 permissions:

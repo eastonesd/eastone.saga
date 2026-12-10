@@ -1,12 +1,16 @@
 name: 排程上架
 
-# schedule/publish.json 裡的項目時間到了就觸發「批次上架」。GitHub 的定時執行可能晚 5～15 分鐘。
+# schedule/publish.json 裡的項目時間到了就觸發「批次上架」。
+# 巡檢（每 10 分鐘）改由 Supabase pg_cron 經 gh-dispatch 帶 mode=tick 觸發（115/12/11：GitHub 自己的定時器常延誤或跳過）。
+run-name: ${{ inputs.mode == 'tick' && '巡檢' || '排程上架' }}
 on:
-  schedule:
-    - cron: "3,13,23,33,43,53 * * * *"
   push:
     paths: [schedule/publish.json]   # 新增／修改排程 → 在 Discord 公告（bot 標記完成的 commit 帶 [skip ci] 不會觸發）
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "tick＝巡檢（Supabase 定時呼叫）；留空＝守時工作"
+        default: ""
 
 permissions:
   contents: write
@@ -15,7 +19,7 @@ permissions:
 # 定時巡檢（cron）與「睡到時間」的守時工作分開排隊：
 # 11/12 曾發生 cron 巡檢把正在睡等 12:00 的工作取消掉，導致沒人守時。
 concurrency:
-  group: saga-schedule-${{ github.event_name == 'schedule' && 'cron' || 'sleeper' }}
+  group: saga-schedule-${{ inputs.mode == 'tick' && 'cron' || 'sleeper' }}
   cancel-in-progress: true   # 同類的新一輪取代舊的（例如排程改了）
 
 jobs:
@@ -27,10 +31,10 @@ jobs:
     steps:
       - name: 已有守時工作在睡等 → 巡檢讓位
         id: guard
-        if: github.event_name == 'schedule'
+        if: inputs.mode == 'tick'
         run: |
-          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow schedule.yml --status in_progress --json event \
-                -q '[.[] | select(.event != "schedule")] | length')
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow schedule.yml --status in_progress --json event,displayTitle \
+                -q '[.[] | select(.event != "schedule" and .displayTitle != "巡檢")] | length')
           if [ "${n:-0}" -gt 0 ]; then echo "守時工作進行中，本次巡檢跳過"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.guard.outputs.skip != '1'
@@ -50,7 +54,7 @@ jobs:
         run: python3 scripts/run_schedule.py && scripts/save_schedule.sh
       - name: 等到下一個排程（不靠 GitHub 定時器）
         id: wait
-        if: github.event_name != 'schedule'
+        if: inputs.mode != 'tick'
         run: |
           # 下一個未完成項目在 5.3 小時內 → 這個工作直接睡到那個時間；更遠的話先睡 5.3 小時再接下一輪
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
