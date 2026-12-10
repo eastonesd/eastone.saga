@@ -1,4 +1,4 @@
-/* SAGA.ai — 短劇工廠遙控器
+/* 東石影音 STUDIO（原 SAGA.ai 短劇工廠遙控器；115/12/10 起同時管 SAGA 短劇與 DPF 數位商品兩條產線）
  * 純前端：透過 GitHub API 開 Issue（送靈感）、留言（下生產指令）、讀 Release（看成片）。
  * 金鑰只存在這台裝置的瀏覽器裡。
  */
@@ -112,9 +112,9 @@ async function refreshFactory() {
 let poll;
 async function route() {
   clearInterval(poll);
-  const hash = location.hash || (cfg.token ? "#/series" : "#/settings");
+  const hash = location.hash || (cfg.token ? "#/home" : "#/settings");
   const [, page, arg] = hash.split("/");
-  const tab = page === "s" ? "series" : page || "series";
+  const tab = page === "s" ? "series" : page === "new" ? "series" : page || "home";
   document.querySelectorAll(".tabs a").forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -125,7 +125,10 @@ async function route() {
   window.scrollTo(0, 0);
   delete view.dataset.series;
   try {
-    if (page === "new") renderNew();
+    if (page === "home" || !page) await renderHome();
+    else if (page === "shop") renderShop();
+    else if (page === "promo") await renderPromo();
+    else if (page === "new") renderNew();
     else if (page === "s") await renderSeries(Number(arg));
     else if (page === "settings") renderSettings();
     else await renderList();
@@ -267,7 +270,7 @@ async function renderList() {
       <a class="btn primary" href="#/new">寫下第一個靈感</a></div>`;
     return;
   }
-  view.innerHTML = `<h1>我的劇</h1><ul class="series-list">${issues.map((i) => `
+  view.innerHTML = `<h1>我的劇</h1><a class="btn primary" href="#/new" style="margin:6px 0 14px">丟新靈感</a><ul class="series-list">${issues.map((i) => `
     <li><a class="series-item" href="#/s/${i.number}">
       <div class="poster" data-poster="${i.number}"></div>
       <div style="flex:1;min-width:0">
@@ -568,6 +571,73 @@ function openPlayer(files, titles, ep, show) {
 let installEvt = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
 
+// ── 總覽：片廠首頁（115/12/10，主人選定的設計稿） ─────────
+const fmtAt = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+async function renderHome() {
+  view.innerHTML = `<h1>片廠總覽</h1><p class="home-sub">葉里克先生，兩條產線今天的狀況。</p>
+    <section class="line-card" aria-label="短劇線"><div class="hd"><b>短劇線</b><small>SAGA</small></div><div class="skeleton"></div></section>
+    <section class="line-card" aria-label="商品線"><div class="hd"><b>商品線</b><small>DPF</small><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
+      <p class="note">DPF 目前在電腦上用 Docker 跑，還沒接上雲端。接上之後，這裡會顯示待審核商品和本月營收。</p>
+      <div class="acts"><a href="#/shop">查看商品線</a></div></section>
+    <div class="mini-grid"><div class="mini"><small>YouTube 總觀看</small><b id="ytViews">—</b></div>
+      <div class="mini"><small>下一個排程</small><b id="nextSch">—</b></div></div>`;
+  const card = $(".line-card");
+  const [issues, money, sched] = await Promise.all([
+    gh("/repos/{repo}/issues?labels=%E6%96%B0%E5%8A%87&state=open&per_page=10").then((a) => a.filter((i) => !i.pull_request)).catch(() => []),
+    getJSON("stats/monetization.json").catch(() => null),
+    getJSON("schedule/publish.json").catch(() => []),
+  ]);
+  const yt = money?.raw?.youtube;
+  if (yt) $("#ytViews").textContent = `${Number(yt.views_total || 0).toLocaleString("zh-TW")} 次`;
+  const next = (sched || []).filter((x) => !x.done && new Date(x.at) > new Date()).sort((a, b) => new Date(a.at) - new Date(b.at))[0];
+  $("#nextSch").textContent = next ? `${fmtAt(next.at)}・${next.note || next.to}` : "目前沒有";
+  const cur = issues.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
+  if (!cur) {
+    card.innerHTML = `<div class="hd"><b>短劇線</b><small>SAGA</small></div><p class="note">目前沒有製作中的劇。</p>
+      <div class="acts"><a class="go" href="#/new">丟新靈感</a><a href="#/series">我的劇</a></div>`;
+    return;
+  }
+  const [rel, bible] = await Promise.all([releaseOf(slugOf(cur)).catch(() => null), getJSON(`series/${slugOf(cur)}/bible.json`).catch(() => null)]);
+  await mediaReady;
+  const done = Object.values(episodeFiles(rel)).filter((f) => f.mp4).length, total = bible?.episode_count || 60;
+  card.innerHTML = `<div class="hd"><b>短劇線</b><small>SAGA</small><span class="tag">${bible ? "製作中" : "企劃中"}</span></div>
+    <div class="ttl">《${esc(titleOf(cur))}》</div>
+    <div class="bar"><i style="width:${Math.min(100, (done / total) * 100)}%"></i></div>
+    <div class="row"><span>已完成 ${done} ／ ${total} 集</span><span>${ago(cur.updated_at)}更新</span></div>
+    <div class="acts"><a class="go" href="#/s/${cur.number}">繼續製作</a><a href="#/new">丟新靈感</a></div>`;
+}
+
+// ── 商品線（DPF） ─────────────────────────────────────────
+function renderShop() {
+  view.innerHTML = `<h1>商品線</h1><p class="home-sub">東石數位 DPF：AI 數位商品工廠。</p>
+    <section class="line-card"><div class="hd"><b>目前狀態</b><span class="tag" style="background:#2E2E2E;color:#8A8A8A">尚未上線</span></div>
+      <p class="note">DPF 的管理後台、商品、WooCommerce 商店都在電腦上用 Docker 跑（在 eastone.saga 的 dpf 資料夾，雙擊 START.bat 啟動）。
+      等它接上雲端，這一頁會改成：待審核商品、一鍵核准、本月營收。</p>
+      <div class="acts"><a href="https://github.com/${cfg.repo}/tree/main/dpf" target="_blank" rel="noopener">看 DPF 的說明</a></div></section>`;
+}
+
+// ── 行銷：各平台成績與宣傳素材 ─────────────────────────────
+async function renderPromo() {
+  view.innerHTML = `<h1>行銷</h1><p class="home-sub">兩條產線共用的平台成績與宣傳素材。</p><div class="skeleton"></div>`;
+  const [money, promo] = await Promise.all([
+    getJSON("stats/monetization.json").catch(() => null),
+    gh("/repos/{repo}/contents/promo").catch(() => []),
+  ]);
+  const r = money?.raw || {}, n = (v) => (v == null ? "—" : Number(v).toLocaleString("zh-TW"));
+  const rows = [
+    ["YouTube 影片數", n(r.youtube?.videos)], ["YouTube 總觀看", n(r.youtube?.views_total)], ["YouTube 訂閱", n(r.youtube?.subscribers)],
+    ["Instagram 追蹤", n(r.instagram?.followers)], ["Instagram 貼文", n(r.instagram?.posts)],
+    ["Threads 追蹤", n(r.threads?.followers)], ["TikTok 追蹤", n(r.tiktok?.followers)], ["TikTok 上月觀看", n(r.tiktok?.views_last_month)],
+  ];
+  view.innerHTML = `<h1>行銷</h1><p class="home-sub">兩條產線共用的平台成績與宣傳素材。${money?.updated ? `（${esc(money.updated.slice(5, 10).replace("-", "/"))} 更新）` : ""}</p>
+    <section class="line-card"><div class="hd"><b>平台成績</b></div>
+      <table class="stat-table"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</tbody></table></section>
+    <section class="line-card"><div class="hd"><b>宣傳素材</b><small>PROMO</small></div>
+      ${Array.isArray(promo) && promo.length ? `<table class="stat-table"><tbody>${promo.filter((x) => x.type === "dir").map((x) =>
+        `<tr><td>${esc(x.name)}</td><td><a href="${esc(x.html_url)}" target="_blank" rel="noopener">打開</a></td></tr>`).join("")}</tbody></table>`
+        : `<p class="note">還沒有宣傳素材。</p>`}</section>`;
+}
+
 function renderSettings() {
   const first = !cfg.token;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -620,7 +690,7 @@ function renderSettings() {
       const r = await gh(`/repos/${repo}`);
       if (!r.permissions?.push && !r.permissions?.triage) throw new ApiError(403, "這把金鑰沒有這個 repo 的寫入權限");
       toast("已連線");
-      location.hash = "#/series";
+      location.hash = "#/home";
     } catch (err) {
       store.del("token");
       handleError(err);
