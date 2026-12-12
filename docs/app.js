@@ -811,3 +811,4 @@ function renderSettings() {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 setInterval(() => { if (!document.hidden) refreshFactory(); }, 60000);
 route();
+if (window.EastonePTR) EastonePTR({ onRefresh: () => Promise.all([refreshFactory(), route()]) });   // 手機版下拉更新（115/12/12）
